@@ -175,12 +175,14 @@ export interface TestSendResponse {
  * Sends compiled HTML from the builder to a small list of recipients.
  * No template save required — drafts can be tested before persisting.
  */
+/** The server renders the document itself; it never accepts raw HTML. */
 export function sendTestEmail(
   to: string[],
   subject: string,
-  html: string,
+  editorData: Record<string, unknown>,
+  variables?: Record<string, string>,
 ): Promise<TestSendResponse> {
-  return api.post<TestSendResponse>(wsPath('/templates/test-send'), { to, subject, html })
+  return api.post<TestSendResponse>(wsPath('/templates/test-send'), { to, subject, editorData, variables })
 }
 
 // ── Version history ──────────────────────────────────────────────────────────

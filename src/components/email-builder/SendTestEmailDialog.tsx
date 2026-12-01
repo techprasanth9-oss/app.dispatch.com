@@ -86,7 +86,7 @@ export default function SendTestEmailDialog({
                             autoFocus
                         />
                         <p className="mt-1 text-[11.5px] text-ink-subtle">
-                            Separate multiple emails with commas.
+                            Up to 5 addresses, separated by commas.
                         </p>
                     </div>
 

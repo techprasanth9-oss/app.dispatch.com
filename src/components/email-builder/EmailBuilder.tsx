@@ -402,9 +402,9 @@ export default function EmailBuilder({ templateId: initialTemplateId }: { templa
     const handleTestSend = async (to: string, testSubject: string) => {
         const emails = to.split(',').map((e) => e.trim()).filter(Boolean)
         if (!emails.length) throw new Error('Enter at least one email address')
+        if (emails.length > 5) throw new Error('Test emails go to at most 5 addresses')
         try {
-            const res = await renderDocument(doc as unknown as Record<string, unknown>)
-            const sent = await sendTestEmail(emails, testSubject || subject || name, res.data.html)
+            const sent = await sendTestEmail(emails, testSubject || subject || name, doc as unknown as Record<string, unknown>)
             setToast({ message: `Test sent to ${sent.data.delivered} recipient${sent.data.delivered === 1 ? '' : 's'}`, type: 'success' })
         } catch (err: any) {
             setToast({ message: err.message || 'Test send failed', type: 'error' })
