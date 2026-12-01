@@ -17,6 +17,7 @@ import { Route as AuthSettingsRouteImport } from './routes/_auth.settings'
 import { Route as AuthTemplatesRouteImport } from './routes/_auth.templates'
 import { Route as AuthInviteTokenRouteImport } from './routes/_auth.invite.$token'
 import { Route as AuthSettingsIndexRouteImport } from './routes/_auth.settings.index'
+import { Route as AuthSettingsIntegrationsRouteImport } from './routes/_auth.settings.integrations'
 import { Route as AuthSettingsMembersRouteImport } from './routes/_auth.settings.members'
 import { Route as AuthSettingsProfileRouteImport } from './routes/_auth.settings.profile'
 import { Route as AuthSettingsWorkspaceRouteImport } from './routes/_auth.settings.workspace'
@@ -68,6 +69,12 @@ const AuthSettingsIndexRoute = AuthSettingsIndexRouteImport.update({
   path: '/',
   getParentRoute: () => AuthSettingsRoute,
 } as any)
+const AuthSettingsIntegrationsRoute =
+  AuthSettingsIntegrationsRouteImport.update({
+    id: '/integrations',
+    path: '/integrations',
+    getParentRoute: () => AuthSettingsRoute,
+  } as any)
 const AuthSettingsMembersRoute = AuthSettingsMembersRouteImport.update({
   id: '/members',
   path: '/members',
@@ -131,6 +138,7 @@ export interface FileRoutesByFullPath {
   '/settings': typeof AuthSettingsRouteWithChildren
   '/templates': typeof AuthTemplatesRoute
   '/invite/$token': typeof AuthInviteTokenRoute
+  '/settings/integrations': typeof AuthSettingsIntegrationsRoute
   '/settings/members': typeof AuthSettingsMembersRoute
   '/settings/profile': typeof AuthSettingsProfileRoute
   '/settings/workspace': typeof AuthSettingsWorkspaceRoute
@@ -150,6 +158,7 @@ export interface FileRoutesByTo {
   '/onboarding': typeof AuthOnboardingRoute
   '/templates': typeof AuthTemplatesRoute
   '/invite/$token': typeof AuthInviteTokenRoute
+  '/settings/integrations': typeof AuthSettingsIntegrationsRoute
   '/settings/members': typeof AuthSettingsMembersRoute
   '/settings/profile': typeof AuthSettingsProfileRoute
   '/settings/workspace': typeof AuthSettingsWorkspaceRoute
@@ -172,6 +181,7 @@ export interface FileRoutesById {
   '/_auth/settings': typeof AuthSettingsRouteWithChildren
   '/_auth/templates': typeof AuthTemplatesRoute
   '/_auth/invite/$token': typeof AuthInviteTokenRoute
+  '/_auth/settings/integrations': typeof AuthSettingsIntegrationsRoute
   '/_auth/settings/members': typeof AuthSettingsMembersRoute
   '/_auth/settings/profile': typeof AuthSettingsProfileRoute
   '/_auth/settings/workspace': typeof AuthSettingsWorkspaceRoute
@@ -194,6 +204,7 @@ export interface FileRouteTypes {
     | '/settings'
     | '/templates'
     | '/invite/$token'
+    | '/settings/integrations'
     | '/settings/members'
     | '/settings/profile'
     | '/settings/workspace'
@@ -213,6 +224,7 @@ export interface FileRouteTypes {
     | '/onboarding'
     | '/templates'
     | '/invite/$token'
+    | '/settings/integrations'
     | '/settings/members'
     | '/settings/profile'
     | '/settings/workspace'
@@ -234,6 +246,7 @@ export interface FileRouteTypes {
     | '/_auth/settings'
     | '/_auth/templates'
     | '/_auth/invite/$token'
+    | '/_auth/settings/integrations'
     | '/_auth/settings/members'
     | '/_auth/settings/profile'
     | '/_auth/settings/workspace'
@@ -318,6 +331,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthSettingsIndexRouteImport
       parentRoute: typeof AuthSettingsRoute
     }
+    '/_auth/settings/integrations': {
+      id: '/_auth/settings/integrations'
+      path: '/integrations'
+      fullPath: '/settings/integrations'
+      preLoaderRoute: typeof AuthSettingsIntegrationsRouteImport
+      parentRoute: typeof AuthSettingsRoute
+    }
     '/_auth/settings/members': {
       id: '/_auth/settings/members'
       path: '/members'
@@ -399,6 +419,7 @@ declare module '@tanstack/react-router' {
 }
 
 interface AuthSettingsRouteChildren {
+  AuthSettingsIntegrationsRoute: typeof AuthSettingsIntegrationsRoute
   AuthSettingsMembersRoute: typeof AuthSettingsMembersRoute
   AuthSettingsProfileRoute: typeof AuthSettingsProfileRoute
   AuthSettingsWorkspaceRoute: typeof AuthSettingsWorkspaceRoute
@@ -407,6 +428,7 @@ interface AuthSettingsRouteChildren {
 }
 
 const AuthSettingsRouteChildren: AuthSettingsRouteChildren = {
+  AuthSettingsIntegrationsRoute: AuthSettingsIntegrationsRoute,
   AuthSettingsMembersRoute: AuthSettingsMembersRoute,
   AuthSettingsProfileRoute: AuthSettingsProfileRoute,
   AuthSettingsWorkspaceRoute: AuthSettingsWorkspaceRoute,
