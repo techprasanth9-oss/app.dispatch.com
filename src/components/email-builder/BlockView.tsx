@@ -1,7 +1,8 @@
 import type { CSSProperties } from 'react'
 import RichText from './RichText'
 import { sanitizeCustomHtml } from './sanitize'
-import type { Block, DocumentSettings, Spacing } from './document'
+import { BASE_URL } from '../../services/api'
+import { CALENDAR_LABELS, type Block, type DocumentSettings, type GroupButton, type Spacing } from './document'
 
 // Approximates what the MJML renderer produces so the canvas is a
 // faithful WYSIWYG. The exact output is always available in Preview.
@@ -38,6 +39,40 @@ const SOCIAL_COLOR: Record<string, string> = {
     medium: '#000000',
     tiktok: '#4bade9',
     web: '#4bade9',
+}
+
+const JUSTIFY = { left: 'flex-start', center: 'center', right: 'flex-end' } as const
+const ICON_GLYPH: Record<string, string> = { check: '✓', cross: '✕', star: '★', arrow: '→', dot: '•' }
+const hex = (c: string | undefined, fallback: string) => (c ?? fallback).replace('#', '').slice(0, 6)
+
+function ButtonRow({ buttons, align, radius, fontSize, settings }: { buttons: GroupButton[]; align: 'left' | 'center' | 'right'; radius: number; fontSize: number; settings: DocumentSettings }) {
+    return (
+        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 12, justifyContent: JUSTIFY[align] }}>
+            {buttons.map((b, i) => {
+                const color = b.backgroundColor ?? settings.linkColor
+                const filled = b.variant === 'filled'
+                return (
+                    <span
+                        key={i}
+                        style={{
+                            display: 'inline-block',
+                            padding: '10px 20px',
+                            borderRadius: radius,
+                            border: `2px solid ${color}`,
+                            background: filled ? color : 'transparent',
+                            color: b.textColor ?? (filled ? '#ffffff' : color),
+                            fontSize,
+                            fontWeight: 600,
+                            lineHeight: 1.2,
+                            fontFamily: settings.fontFamily,
+                        }}
+                    >
+                        {b.text || 'Button'}
+                    </span>
+                )
+            })}
+        </div>
+    )
 }
 
 interface Props {
@@ -372,6 +407,190 @@ export default function BlockView({ block, settings, variables, onChange }: Prop
                     </div>
                 </div>
             )
+
+        case 'rating': {
+            const color = block.color ?? settings.linkColor
+            const scores = block.mode === 'nps' ? Array.from({ length: 11 }, (_, i) => i) : [1, 2, 3, 4, 5]
+            return (
+                <div style={{ ...wrapper, textAlign: block.align ?? 'center', fontFamily: settings.fontFamily, color: settings.textColor }}>
+                    {block.question && <div style={{ fontSize: 16, fontWeight: 600, marginBottom: 12 }}>{block.question}</div>}
+                    <div style={{ display: 'flex', gap: block.mode === 'stars' ? 6 : 4, justifyContent: JUSTIFY[block.align ?? 'center'] }}>
+                        {scores.map((n) =>
+                            block.mode === 'stars' ? (
+                                <span key={n} style={{ fontSize: 34, lineHeight: 1, color }}>★</span>
+                            ) : (
+                                <span
+                                    key={n}
+                                    style={{
+                                        width: block.mode === 'nps' ? 32 : 44,
+                                        padding: '9px 0',
+                                        border: `1px solid ${color}`,
+                                        borderRadius: 6,
+                                        color,
+                                        fontSize: 15,
+                                        fontWeight: 600,
+                                        textAlign: 'center',
+                                    }}
+                                >
+                                    {n}
+                                </span>
+                            ),
+                        )}
+                    </div>
+                    {(block.lowLabel || block.highLabel) && (
+                        <div style={{ display: 'flex', justifyContent: 'space-between', maxWidth: block.mode === 'nps' ? 396 : 260, margin: '6px auto 0', fontSize: 12, opacity: 0.7 }}>
+                            <span>{block.lowLabel}</span>
+                            <span>{block.highLabel}</span>
+                        </div>
+                    )}
+                </div>
+            )
+        }
+
+        case 'buttons':
+            return (
+                <div style={wrapper}>
+                    <ButtonRow buttons={block.buttons} align={block.align ?? 'center'} radius={block.borderRadius ?? 6} fontSize={block.fontSize ?? 15} settings={settings} />
+                </div>
+            )
+
+        case 'iconList':
+            return (
+                <div style={{ ...wrapper, fontFamily: settings.fontFamily }}>
+                    {block.items.map((item, i) => (
+                        <div key={i} style={{ display: 'flex', gap: 12, alignItems: 'flex-start', marginBottom: 10 }}>
+                            <span
+                                style={{
+                                    flexShrink: 0,
+                                    width: 22,
+                                    height: 22,
+                                    lineHeight: '22px',
+                                    borderRadius: 11,
+                                    background: block.iconBackground ?? settings.linkColor,
+                                    color: block.iconColor ?? '#ffffff',
+                                    textAlign: 'center',
+                                    fontSize: 12,
+                                    fontWeight: 700,
+                                    marginTop: 2,
+                                }}
+                            >
+                                {block.icon === 'number' ? i + 1 : ICON_GLYPH[block.icon]}
+                            </span>
+                            <div style={{ flex: 1, fontSize: block.fontSize ?? settings.fontSize, lineHeight: 1.5, color: block.color ?? settings.textColor }}>
+                                <RichText
+                                    singleLine
+                                    html={item}
+                                    variables={variables}
+                                    placeholder="List item"
+                                    onChange={(html) => {
+                                        const items = [...block.items]
+                                        items[i] = html
+                                        onChange({ items })
+                                    }}
+                                />
+                            </div>
+                        </div>
+                    ))}
+                </div>
+            )
+
+        case 'badge':
+            return (
+                <div style={{ ...wrapper, textAlign: block.align ?? 'left', fontFamily: settings.fontFamily }}>
+                    <span
+                        style={{
+                            display: 'inline-block',
+                            padding: '4px 10px',
+                            borderRadius: block.borderRadius ?? 999,
+                            background: block.backgroundColor ?? settings.linkColor,
+                            color: block.textColor ?? '#ffffff',
+                            fontSize: block.fontSize ?? 11,
+                            fontWeight: 700,
+                            letterSpacing: 1,
+                            textTransform: 'uppercase',
+                            lineHeight: 1.4,
+                        }}
+                    >
+                        {block.text || 'Badge'}
+                    </span>
+                </div>
+            )
+
+        case 'footer': {
+            const linkStyle = { color: block.linkColor ?? block.color ?? '#71717a', textDecoration: 'underline' }
+            const links = [
+                block.showViewInBrowser && 'View in browser',
+                block.showUnsubscribe && 'Unsubscribe',
+                block.showPreferences && 'Email preferences',
+            ].filter(Boolean) as string[]
+            const org = [block.companyName, block.address].filter(Boolean).join(' · ')
+            return (
+                <div
+                    style={{
+                        ...wrapper,
+                        textAlign: block.align ?? 'center',
+                        fontSize: block.fontSize ?? 12,
+                        lineHeight: 1.6,
+                        color: block.color ?? '#71717a',
+                        fontFamily: settings.fontFamily,
+                    }}
+                >
+                    {org && <div>{org}</div>}
+                    {block.note && <div>{block.note}</div>}
+                    {links.length > 0 && (
+                        <div>
+                            {links.map((l, i) => (
+                                <span key={l}>
+                                    {i > 0 && ' · '}
+                                    <span style={linkStyle}>{l}</span>
+                                </span>
+                            ))}
+                        </div>
+                    )}
+                </div>
+            )
+        }
+
+        case 'calendar':
+            return (
+                <div style={{ ...wrapper, textAlign: block.align ?? 'center', fontFamily: settings.fontFamily, color: settings.textColor }}>
+                    {block.label && <div style={{ fontSize: 14, fontWeight: 600, marginBottom: 8 }}>{block.label}</div>}
+                    <ButtonRow
+                        buttons={block.providers.map((p) => ({
+                            text: CALENDAR_LABELS[p],
+                            href: '#',
+                            variant: 'outline' as const,
+                            backgroundColor: block.backgroundColor,
+                            textColor: block.textColor,
+                        }))}
+                        align={block.align ?? 'center'}
+                        radius={block.borderRadius ?? 6}
+                        fontSize={13}
+                        settings={settings}
+                    />
+                </div>
+            )
+
+        case 'countdown': {
+            // Live image from the API: the same GIF readers will see
+            const src = `${BASE_URL}/public/countdown.gif?end=${encodeURIComponent(block.endsAt)}&bg=${hex(block.backgroundColor, '#18181b')}&fg=${hex(block.textColor, '#ffffff')}`
+            return (
+                <div style={{ ...wrapper, display: 'flex', justifyContent: JUSTIFY[block.align ?? 'center'] }}>
+                    <img src={src} alt="Countdown timer" width={block.width ?? 354} draggable={false} style={{ display: 'block', maxWidth: '100%', height: 'auto' }} />
+                </div>
+            )
+        }
+
+        case 'qrcode': {
+            const size = block.size ?? 160
+            const src = `${BASE_URL}/public/qr.png?size=${size * 2}&fg=${hex(block.color, '#000000')}&bg=${hex(block.backgroundColor, '#ffffff')}&data=${encodeURIComponent(block.data || ' ')}`
+            return (
+                <div style={{ ...wrapper, textAlign: block.align ?? 'center', fontFamily: settings.fontFamily, color: settings.textColor }}>
+                    <img src={src} alt={block.alt} width={size} height={size} draggable={false} style={{ display: 'inline-block' }} />
+                    {block.caption && <div style={{ fontSize: 13, marginTop: 4 }}>{block.caption}</div>}
+                </div>
+            )
+        }
 
         case 'progress': {
             const h = block.height ?? 8

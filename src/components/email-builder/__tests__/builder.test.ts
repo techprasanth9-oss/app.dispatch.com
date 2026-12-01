@@ -151,6 +151,37 @@ describe('new blocks', () => {
     })
 })
 
+describe('engagement blocks', () => {
+    it('creates all of them', () => {
+        for (const type of ['rating', 'buttons', 'iconList', 'badge', 'footer', 'calendar', 'countdown', 'qrcode'] as const) {
+            expect(createBlock(type).type).toBe(type)
+        }
+    })
+
+    it('treats a footer block with an unsubscribe link as compliant', () => {
+        const doc = createDocument()
+        doc.sections.push(createSection('1', [createBlock('footer')]))
+        expect(runChecks(doc).some((c) => c.message.startsWith('No unsubscribe'))).toBe(false)
+    })
+
+    it('warns about expired timers, past events, unscannable QR codes and dead rating links', () => {
+        const doc = createDocument()
+        doc.sections.push(
+            createSection('1', [
+                { ...createBlock('countdown'), endsAt: '2020-01-01T00:00:00Z' } as any,
+                { ...createBlock('calendar'), start: '2020-01-01T00:00:00Z' } as any,
+                { ...createBlock('qrcode'), data: 'https://x.test', color: '#dddddd' } as any,
+                { ...createBlock('rating'), url: '' } as any,
+            ]),
+        )
+        const messages = runChecks(doc).map((c) => c.message)
+        expect(messages.some((m) => m.includes('Countdown end time has passed'))).toBe(true)
+        expect(messages.some((m) => m.includes('starts in the past'))).toBe(true)
+        expect(messages.some((m) => m.includes('QR code contrast'))).toBe(true)
+        expect(messages.some((m) => m.includes('no response link'))).toBe(true)
+    })
+})
+
 describe('sanitizeRichText', () => {
     it('keeps formatting and merge-tag links, drops scripts and handlers', () => {
         const out = sanitizeRichText('<b>Hi</b><img src=x onerror=alert(1)><a href="{{unsubscribe_url}}">u</a><a href="javascript:alert(1)">x</a>')

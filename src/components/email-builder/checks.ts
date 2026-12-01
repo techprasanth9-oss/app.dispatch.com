@@ -157,6 +157,36 @@ export function runChecks(doc: EmailDocument, stats?: RenderStats | null): Check
                             if (!b.name.trim()) add({ level: 'warning', category: 'Content', message: 'Signature has no name.', target })
                             if (b.imageUrl?.includes('placehold.co')) add({ level: 'warning', category: 'Content', message: 'Placeholder photo still in the signature.', target })
                             break
+                        case 'rating':
+                            if (PLACEHOLDER_LINK.test(b.url.trim())) add({ level: 'error', category: 'Links', message: 'Rating has no response link, so clicks go nowhere.', target })
+                            textChars += b.question?.length ?? 0
+                            break
+                        case 'buttons':
+                            b.buttons.forEach((btn) => {
+                                textChars += btn.text.length
+                                if (PLACEHOLDER_LINK.test(btn.href.trim())) add({ level: 'error', category: 'Links', message: `Button “${btn.text}” has no link.`, target })
+                            })
+                            break
+                        case 'iconList':
+                            textChars += b.items.map(plainText).join(' ').length
+                            break
+                        case 'footer':
+                            if (b.showUnsubscribe) hasUnsubscribe = true
+                            if (!b.address?.trim()) add({ level: 'info', category: 'Deliverability', message: 'Footer has no postal address, which US (CAN-SPAM) rules require in marketing email.', target })
+                            break
+                        case 'calendar':
+                            if (!b.title.trim()) add({ level: 'error', category: 'Content', message: 'Calendar event has no title.', target })
+                            if (new Date(b.start).getTime() < Date.now()) add({ level: 'warning', category: 'Content', message: 'Calendar event starts in the past.', target })
+                            break
+                        case 'countdown':
+                            if (new Date(b.endsAt).getTime() < Date.now()) add({ level: 'warning', category: 'Content', message: 'Countdown end time has passed; the timer will show all zeros.', target })
+                            break
+                        case 'qrcode': {
+                            if (!b.data.trim() || PLACEHOLDER_LINK.test(b.data.trim())) add({ level: 'error', category: 'Content', message: 'QR code has no content.', target })
+                            const ratio = contrastRatio(b.color ?? '#000000', b.backgroundColor ?? '#ffffff')
+                            if (ratio !== null && ratio < 3) add({ level: 'warning', category: 'Content', message: `QR code contrast is ${ratio.toFixed(1)}:1; many phones can’t scan below 3:1.`, target })
+                            break
+                        }
                         case 'html':
                             if (/unsubscribe/i.test(b.html)) hasUnsubscribe = true
                             textChars += plainText(b.html).length

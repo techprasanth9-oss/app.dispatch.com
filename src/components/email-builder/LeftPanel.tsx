@@ -22,6 +22,14 @@ import {
     Quote,
     UserRound,
     Gauge,
+    Star,
+    RectangleHorizontal,
+    ListChecks,
+    Tag,
+    Scale,
+    CalendarPlus,
+    Timer,
+    QrCode,
 } from 'lucide-react'
 import type { SavedSection } from '../../services/blockService'
 import { useState, type ReactNode } from 'react'
@@ -56,12 +64,21 @@ const BLOCK_ICONS: Record<BlockType, ReactNode> = {
     quote: <Quote className="w-4 h-4" />,
     signature: <UserRound className="w-4 h-4" />,
     progress: <Gauge className="w-4 h-4" />,
+    rating: <Star className="w-4 h-4" />,
+    buttons: <RectangleHorizontal className="w-4 h-4" />,
+    iconList: <ListChecks className="w-4 h-4" />,
+    badge: <Tag className="w-4 h-4" />,
+    footer: <Scale className="w-4 h-4" />,
+    calendar: <CalendarPlus className="w-4 h-4" />,
+    countdown: <Timer className="w-4 h-4" />,
+    qrcode: <QrCode className="w-4 h-4" />,
 }
 
 const BLOCK_GROUPS: Array<{ label: string; types: BlockType[] }> = [
-    { label: 'Basics', types: ['heading', 'text', 'image', 'button', 'list', 'divider', 'spacer'] },
-    { label: 'Content', types: ['table', 'quote', 'coupon', 'signature', 'progress'] },
-    { label: 'Media & links', types: ['social', 'menu', 'video', 'html'] },
+    { label: 'Basics', types: ['heading', 'text', 'image', 'button', 'buttons', 'list', 'divider', 'spacer'] },
+    { label: 'Content', types: ['table', 'iconList', 'quote', 'badge', 'coupon', 'signature', 'progress'] },
+    { label: 'Engagement', types: ['countdown', 'rating', 'calendar', 'qrcode'] },
+    { label: 'Media & links', types: ['social', 'menu', 'video', 'footer', 'html'] },
 ]
 
 type Tab = 'blocks' | 'sections' | 'layers'
@@ -299,6 +316,10 @@ function blockSummary(block: Block): string {
             return block.code || 'Coupon'
         case 'signature':
             return block.name || 'Signature'
+        case 'badge':
+            return block.text || 'Badge'
+        case 'calendar':
+            return block.title || 'Calendar'
         default:
             return BLOCK_LABELS[block.type]
     }

@@ -18,6 +18,12 @@ import {
     type SocialNetwork,
     type TableBlock,
     type Align,
+    type ButtonGroupBlock,
+    type CalendarBlock,
+    type CountdownBlock,
+    type ListIcon,
+    CALENDAR_LABELS,
+    CALENDAR_PROVIDERS,
 } from './document'
 import {
     AlignField,
@@ -707,6 +713,179 @@ function BlockContent({ block, set }: { block: Block; set: SetBlock }) {
                 </Group>
             )
 
+        case 'rating':
+            return (
+                <Group title="Rating">
+                    <Field label="Style">
+                        <Segmented
+                            value={block.mode}
+                            onChange={(mode) => set({ mode })}
+                            options={[
+                                { value: 'stars', label: '★ Stars' },
+                                { value: 'numbers', label: '1–5' },
+                                { value: 'nps', label: 'NPS 0–10' },
+                            ]}
+                        />
+                    </Field>
+                    <Field label="Question">
+                        <TextField value={block.question ?? ''} onChange={(question) => set({ question: question || undefined }, 'q')} placeholder="How likely are you to recommend us?" />
+                    </Field>
+                    <Field label="Response link" hint="Each choice links here with ?score=N added, e.g. your survey tool or {{survey_url}}.">
+                        <TextField value={block.url} onChange={(url) => set({ url }, 'url')} placeholder="https://… or {{survey_url}}" />
+                    </Field>
+                    <div className="flex gap-2">
+                        <Field label="Low label">
+                            <TextField value={block.lowLabel ?? ''} onChange={(lowLabel) => set({ lowLabel: lowLabel || undefined }, 'low')} placeholder="Not likely" />
+                        </Field>
+                        <Field label="High label">
+                            <TextField value={block.highLabel ?? ''} onChange={(highLabel) => set({ highLabel: highLabel || undefined }, 'high')} placeholder="Very likely" />
+                        </Field>
+                    </div>
+                    <Field label="Alignment">
+                        <AlignField value={block.align ?? 'center'} onChange={(align) => set({ align })} />
+                    </Field>
+                    <Field label="Colour">
+                        <ColorField value={block.color} allowClear onChange={(color) => set({ color }, 'color')} />
+                    </Field>
+                </Group>
+            )
+
+        case 'buttons':
+            return <ButtonGroupFields block={block} set={set} />
+
+        case 'iconList':
+            return (
+                <Group title="Icon list">
+                    <Field label="Icon">
+                        <SelectField
+                            value={block.icon}
+                            onChange={(icon) => set({ icon: icon as ListIcon })}
+                            options={[
+                                { value: 'check', label: '✓ Check' },
+                                { value: 'cross', label: '✕ Cross' },
+                                { value: 'star', label: '★ Star' },
+                                { value: 'arrow', label: '→ Arrow' },
+                                { value: 'dot', label: '• Dot' },
+                                { value: 'number', label: '1 2 3 Numbers' },
+                            ]}
+                        />
+                    </Field>
+                    <Field label="Items" hint="Edit the text on the canvas.">
+                        <div className="flex gap-1.5">
+                            <button type="button" onClick={() => set({ items: [...block.items, 'New item'] })} disabled={block.items.length >= 30} className="flex-1 h-8 inline-flex items-center justify-center gap-1 rounded-md border border-line text-[12px] text-ink hover:border-line-strong disabled:opacity-40">
+                                <Plus className="w-3.5 h-3.5" /> Add item
+                            </button>
+                            <button type="button" disabled={block.items.length <= 1} onClick={() => set({ items: block.items.slice(0, -1) })} className="flex-1 h-8 rounded-md border border-line text-[12px] text-ink hover:border-line-strong disabled:opacity-40">
+                                Remove last
+                            </button>
+                        </div>
+                    </Field>
+                    <Field label="Icon background">
+                        <ColorField value={block.iconBackground} allowClear onChange={(iconBackground) => set({ iconBackground }, 'ibg')} />
+                    </Field>
+                    <Field label="Icon colour">
+                        <ColorField value={block.iconColor ?? '#ffffff'} onChange={(iconColor) => set({ iconColor }, 'ic')} />
+                    </Field>
+                    <Field label="Font size">
+                        <NumberField value={block.fontSize ?? 16} min={8} max={32} unit="px" onChange={(v) => set({ fontSize: v }, 'fs')} />
+                    </Field>
+                    <Field label="Text colour">
+                        <ColorField value={block.color} allowClear onChange={(color) => set({ color }, 'color')} />
+                    </Field>
+                </Group>
+            )
+
+        case 'badge':
+            return (
+                <Group title="Badge">
+                    <Field label="Text">
+                        <TextField value={block.text} onChange={(text) => set({ text }, 'text')} placeholder="New" />
+                    </Field>
+                    <Field label="Alignment">
+                        <AlignField value={block.align ?? 'left'} onChange={(align) => set({ align })} />
+                    </Field>
+                    <Field label="Background">
+                        <ColorField value={block.backgroundColor} allowClear onChange={(backgroundColor) => set({ backgroundColor }, 'bg')} />
+                    </Field>
+                    <Field label="Text colour">
+                        <ColorField value={block.textColor ?? '#ffffff'} onChange={(textColor) => set({ textColor }, 'tc')} />
+                    </Field>
+                    <Field label="Corner radius">
+                        <NumberField value={block.borderRadius ?? 40} min={0} max={40} unit="px" onChange={(v) => set({ borderRadius: v }, 'r')} />
+                    </Field>
+                    <Field label="Font size">
+                        <NumberField value={block.fontSize ?? 11} min={8} max={24} unit="px" onChange={(v) => set({ fontSize: v }, 'fs')} />
+                    </Field>
+                </Group>
+            )
+
+        case 'footer':
+            return (
+                <Group title="Footer">
+                    <Field label="Company name">
+                        <TextField value={block.companyName ?? ''} onChange={(companyName) => set({ companyName: companyName || undefined }, 'co')} />
+                    </Field>
+                    <Field label="Postal address" hint="Required for marketing email in the US (CAN-SPAM) and expected under GDPR.">
+                        <TextField value={block.address ?? ''} onChange={(address) => set({ address: address || undefined }, 'addr')} />
+                    </Field>
+                    <Field label="Note">
+                        <TextField value={block.note ?? ''} onChange={(note) => set({ note: note || undefined }, 'note')} placeholder="Why the reader gets this email" />
+                    </Field>
+                    <Toggle checked={block.showUnsubscribe} onChange={(showUnsubscribe) => set({ showUnsubscribe })} label="Unsubscribe link" />
+                    <Toggle checked={block.showPreferences} onChange={(showPreferences) => set({ showPreferences })} label="Email preferences link" />
+                    <Toggle checked={block.showViewInBrowser} onChange={(showViewInBrowser) => set({ showViewInBrowser })} label="View in browser link" />
+                    <p className="text-[11px] text-ink-muted leading-snug">
+                        Links use <code className="font-mono">{'{{unsubscribe_url}}'}</code>, <code className="font-mono">{'{{preferences_url}}'}</code> and{' '}
+                        <code className="font-mono">{'{{view_in_browser_url}}'}</code>; your sending platform fills them in.
+                    </p>
+                    <Field label="Alignment">
+                        <AlignField value={block.align ?? 'center'} onChange={(align) => set({ align })} />
+                    </Field>
+                    <Field label="Font size">
+                        <NumberField value={block.fontSize ?? 12} min={8} max={20} unit="px" onChange={(v) => set({ fontSize: v }, 'fs')} />
+                    </Field>
+                    <Field label="Text colour">
+                        <ColorField value={block.color} allowClear onChange={(color) => set({ color }, 'color')} />
+                    </Field>
+                    <Field label="Link colour">
+                        <ColorField value={block.linkColor} allowClear onChange={(linkColor) => set({ linkColor }, 'lc')} />
+                    </Field>
+                </Group>
+            )
+
+        case 'calendar':
+            return <CalendarFields block={block} set={set} />
+
+        case 'countdown':
+            return <CountdownFields block={block} set={set} />
+
+        case 'qrcode':
+            return (
+                <Group title="QR code">
+                    <Field label="Content" hint="A link or text. Merge tags work, e.g. https://site.com/ticket/{{ticket_id}}, giving each reader their own code.">
+                        <TextField value={block.data} onChange={(data) => set({ data }, 'data')} placeholder="https://…" />
+                    </Field>
+                    <Field label="Alt text">
+                        <TextField value={block.alt} onChange={(alt) => set({ alt }, 'alt')} placeholder="QR code for your ticket" />
+                    </Field>
+                    <Field label="Caption (optional)">
+                        <TextField value={block.caption ?? ''} onChange={(caption) => set({ caption: caption || undefined }, 'cap')} placeholder="Scan at the entrance" />
+                    </Field>
+                    <Field label="Size">
+                        <NumberField value={block.size ?? 160} min={64} max={400} unit="px" onChange={(size) => set({ size }, 'size')} />
+                    </Field>
+                    <Field label="Alignment">
+                        <AlignField value={block.align ?? 'center'} onChange={(align) => set({ align })} />
+                    </Field>
+                    <Field label="Colour" hint="Keep it dark on a light background so phones can scan it.">
+                        <ColorField value={block.color ?? '#000000'} onChange={(color) => set({ color }, 'color')} />
+                    </Field>
+                    <Field label="Background">
+                        <ColorField value={block.backgroundColor ?? '#ffffff'} onChange={(backgroundColor) => set({ backgroundColor }, 'bg')} />
+                    </Field>
+                </Group>
+            )
+
         case 'html':
             return (
                 <Group title="Custom HTML">
@@ -803,6 +982,186 @@ function TableFields({ block, set }: { block: TableBlock; set: SetBlock }) {
             )}
             <Field label="Text colour">
                 <ColorField value={block.textColor} allowClear onChange={(textColor) => set({ textColor }, 'tc')} />
+            </Field>
+        </Group>
+    )
+}
+
+/** ISO (UTC) ↔ the browser's local "YYYY-MM-DDTHH:mm" for datetime-local inputs. */
+function toLocalInput(iso: string): string {
+    const d = new Date(iso)
+    if (Number.isNaN(d.getTime())) return ''
+    const pad = (n: number) => String(n).padStart(2, '0')
+    return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`
+}
+
+function DateTimeField({ value, onChange }: { value: string; onChange: (iso: string) => void }) {
+    const zone = Intl.DateTimeFormat().resolvedOptions().timeZone
+    return (
+        <>
+            <input
+                type="datetime-local"
+                value={toLocalInput(value)}
+                onChange={(e) => {
+                    const d = new Date(e.target.value)
+                    if (!Number.isNaN(d.getTime())) onChange(d.toISOString())
+                }}
+                className="w-full h-8 px-2.5 text-[12.5px] bg-surface border border-line rounded-md text-ink focus:outline-none focus:border-accent"
+            />
+            <span className="block text-[11px] text-ink-muted mt-1">Your time zone ({zone}). Readers everywhere see the same moment.</span>
+        </>
+    )
+}
+
+function CountdownFields({ block, set }: { block: CountdownBlock; set: SetBlock }) {
+    const presets: Array<[string, number]> = [
+        ['+1 day', 1],
+        ['+3 days', 3],
+        ['+1 week', 7],
+    ]
+    const ended = new Date(block.endsAt).getTime() < Date.now()
+    return (
+        <Group title="Countdown timer">
+            <Field label="Ends at">
+                <DateTimeField value={block.endsAt} onChange={(endsAt) => set({ endsAt }, 'end')} />
+            </Field>
+            <div className="flex gap-1.5">
+                {presets.map(([label, days]) => (
+                    <button
+                        type="button"
+                        key={label}
+                        onClick={() => set({ endsAt: new Date(Date.now() + days * 86400e3).toISOString() })}
+                        className="flex-1 h-7 rounded-md border border-line text-[11.5px] text-ink hover:border-line-strong"
+                    >
+                        {label}
+                    </button>
+                ))}
+            </div>
+            {ended && <p className="text-[11.5px] text-warning">This time has passed, so the timer shows 00:00:00:00.</p>}
+            <p className="text-[11px] text-ink-muted leading-snug">
+                The timer is an image our server redraws each time the email is opened, so it counts down live in every inbox.
+            </p>
+            <Field label="Width">
+                <NumberField value={block.width ?? 354} min={160} max={600} unit="px" onChange={(width) => set({ width }, 'w')} />
+            </Field>
+            <Field label="Alignment">
+                <AlignField value={block.align ?? 'center'} onChange={(align) => set({ align })} />
+            </Field>
+            <Field label="Background">
+                <ColorField value={block.backgroundColor ?? '#18181b'} onChange={(backgroundColor) => set({ backgroundColor }, 'bg')} />
+            </Field>
+            <Field label="Digits colour">
+                <ColorField value={block.textColor ?? '#ffffff'} onChange={(textColor) => set({ textColor }, 'tc')} />
+            </Field>
+        </Group>
+    )
+}
+
+function CalendarFields({ block, set }: { block: CalendarBlock; set: SetBlock }) {
+    const toggle = (p: (typeof CALENDAR_PROVIDERS)[number]) => {
+        const providers = block.providers.includes(p) ? block.providers.filter((x) => x !== p) : CALENDAR_PROVIDERS.filter((x) => x === p || block.providers.includes(x))
+        if (providers.length) set({ providers })
+    }
+    return (
+        <Group title="Add to calendar">
+            <Field label="Event title">
+                <TextField value={block.title} onChange={(title) => set({ title }, 'title')} />
+            </Field>
+            <Field label="Starts">
+                <DateTimeField value={block.start} onChange={(start) => set({ start }, 'start')} />
+            </Field>
+            <Field label="Duration">
+                <SelectField
+                    value={String(block.durationMinutes)}
+                    onChange={(v) => set({ durationMinutes: Number(v) })}
+                    options={withCurrent(
+                        [
+                            { label: '15 minutes', value: '15' },
+                            { label: '30 minutes', value: '30' },
+                            { label: '45 minutes', value: '45' },
+                            { label: '1 hour', value: '60' },
+                            { label: '1.5 hours', value: '90' },
+                            { label: '2 hours', value: '120' },
+                            { label: '3 hours', value: '180' },
+                            { label: 'All day (8 hours)', value: '480' },
+                        ],
+                        String(block.durationMinutes),
+                    )}
+                />
+            </Field>
+            <Field label="Location">
+                <TextField value={block.location ?? ''} onChange={(location) => set({ location: location || undefined }, 'loc')} placeholder="Online, or an address" />
+            </Field>
+            <Field label="Details">
+                <TextField value={block.details ?? ''} onChange={(details) => set({ details: details || undefined }, 'details')} placeholder="Joining link, agenda…" />
+            </Field>
+            <Field label="Calendars">
+                <div className="flex flex-wrap gap-1.5">
+                    {CALENDAR_PROVIDERS.map((p) => (
+                        <button
+                            type="button"
+                            key={p}
+                            onClick={() => toggle(p)}
+                            className={`h-7 px-2.5 rounded-md border text-[11.5px] ${block.providers.includes(p) ? 'border-accent bg-accent-soft/50 text-accent' : 'border-line text-ink-muted hover:text-ink'}`}
+                        >
+                            {CALENDAR_LABELS[p]}
+                        </button>
+                    ))}
+                </div>
+            </Field>
+            <Field label="Label above buttons">
+                <TextField value={block.label ?? ''} onChange={(label) => set({ label: label || undefined }, 'label')} placeholder="Add to your calendar" />
+            </Field>
+            <Field label="Alignment">
+                <AlignField value={block.align ?? 'center'} onChange={(align) => set({ align })} />
+            </Field>
+            <Field label="Button colour">
+                <ColorField value={block.backgroundColor} allowClear onChange={(backgroundColor) => set({ backgroundColor }, 'bg')} />
+            </Field>
+        </Group>
+    )
+}
+
+function ButtonGroupFields({ block, set }: { block: ButtonGroupBlock; set: SetBlock }) {
+    const update = (i: number, patch: Partial<ButtonGroupBlock['buttons'][number]>, key?: string) => {
+        const buttons = block.buttons.map((b, j) => (j === i ? { ...b, ...patch } : b))
+        set({ buttons }, key && `${key}${i}`)
+    }
+    return (
+        <Group title="Buttons">
+            {block.buttons.map((b, i) => (
+                <div key={i} className="rounded-md border border-line p-2.5 space-y-2">
+                    <div className="flex items-center justify-between">
+                        <span className="text-[11.5px] font-medium text-ink">Button {i + 1}</span>
+                        {block.buttons.length > 1 && (
+                            <button type="button" title="Remove" onClick={() => set({ buttons: block.buttons.filter((_, j) => j !== i) })} className="text-ink-muted hover:text-error">
+                                <X className="w-3.5 h-3.5" />
+                            </button>
+                        )}
+                    </div>
+                    <TextField value={b.text} onChange={(text) => update(i, { text }, 'text')} placeholder="Label" />
+                    <TextField value={b.href} onChange={(href) => update(i, { href }, 'href')} placeholder="https://" />
+                    <Segmented value={b.variant} onChange={(variant) => update(i, { variant })} options={[{ value: 'filled', label: 'Filled' }, { value: 'outline', label: 'Outline' }]} />
+                    <ColorField value={b.backgroundColor} allowClear onChange={(backgroundColor) => update(i, { backgroundColor }, 'bg')} />
+                </div>
+            ))}
+            {block.buttons.length < 3 && (
+                <button
+                    type="button"
+                    onClick={() => set({ buttons: [...block.buttons, { text: 'Button', href: 'https://', variant: 'outline' }] })}
+                    className="w-full h-8 inline-flex items-center justify-center gap-1 rounded-md border border-dashed border-line text-[12px] text-ink-muted hover:text-ink hover:border-line-strong"
+                >
+                    <Plus className="w-3.5 h-3.5" /> Add button
+                </button>
+            )}
+            <Field label="Alignment">
+                <AlignField value={block.align ?? 'center'} onChange={(align) => set({ align })} />
+            </Field>
+            <Field label="Corner radius">
+                <NumberField value={block.borderRadius ?? 6} min={0} max={100} unit="px" onChange={(v) => set({ borderRadius: v }, 'r')} />
+            </Field>
+            <Field label="Font size">
+                <NumberField value={block.fontSize ?? 15} min={8} max={32} unit="px" onChange={(v) => set({ fontSize: v }, 'fs')} />
             </Field>
         </Group>
     )

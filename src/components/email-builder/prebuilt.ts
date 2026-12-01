@@ -4,7 +4,12 @@ import { createColumn, spacing, uid, type BrandKit, type Section } from './docum
 // fresh section with new ids so the same preset can be dropped repeatedly.
 // The workspace brand kit, when set, supplies logo, footer and socials.
 
-const escapeText = (v: string) => v.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+/** ISO timestamp one week from now at the given UTC hour. */
+const nextWeekAt = (hourUtc: number) => {
+    const d = new Date(Date.now() + 7 * 86400e3)
+    d.setUTCHours(hourUtc, 0, 0, 0)
+    return d.toISOString()
+}
 
 const img = (w: number, h: number, text: string, bg = 'e4e4e7', fg = '71717a') =>
     `https://placehold.co/${w}x${h}/${bg}/${fg}/png?text=${encodeURIComponent(text)}`
@@ -229,6 +234,18 @@ export const PREBUILT_SECTIONS: Record<string, { label: string; description: str
                         padding: spacing(16, 0),
                     },
                     { id: uid(), type: 'button', text: 'Save my seat', href: 'https://', align: 'center', borderRadius: brand?.buttonRadius ?? 6, padding: spacing(8, 0) },
+                    {
+                        id: uid(),
+                        type: 'calendar',
+                        title: 'Live product walkthrough',
+                        start: nextWeekAt(17),
+                        durationMinutes: 45,
+                        location: 'Online',
+                        providers: ['google', 'outlook', 'apple'],
+                        label: 'Add it to your calendar',
+                        align: 'center',
+                        borderRadius: brand?.buttonRadius ?? 6,
+                    },
                 ]),
             ],
         }),
@@ -243,9 +260,11 @@ export const PREBUILT_SECTIONS: Record<string, { label: string; description: str
             stackOnMobile: true,
             columns: [
                 createColumn([
+                    { id: uid(), type: 'badge', text: 'Weekend sale', align: 'center' },
                     { id: uid(), type: 'heading', level: 1, html: '20% off everything', align: 'center' },
                     { id: uid(), type: 'text', html: 'This weekend only. Treat yourself, {{first_name|friend}}.', align: 'center' },
                     { id: uid(), type: 'coupon', code: 'WEEKEND20', label: 'Use code at checkout', align: 'center', backgroundColor: '#ffffff', padding: spacing(16, 0) },
+                    { id: uid(), type: 'countdown', endsAt: new Date(Date.now() + 3 * 86400e3).toISOString(), align: 'center', padding: { top: 0, right: 0, bottom: 16, left: 0 } },
                     { id: uid(), type: 'button', text: 'Shop the sale', href: 'https://', align: 'center', borderRadius: brand?.buttonRadius ?? 6 },
                     { id: uid(), type: 'text', html: 'Ends Sunday at midnight. Cannot be combined with other offers.', align: 'center', fontSize: 12, color: '#71717a', padding: { top: 16, right: 0, bottom: 0, left: 0 } },
                 ]),
@@ -363,6 +382,32 @@ export const PREBUILT_SECTIONS: Record<string, { label: string; description: str
             ],
         }),
     },
+    feedback: {
+        label: 'Feedback request',
+        description: 'NPS question with 0–10 scores',
+        create: () => ({
+            id: uid(),
+            padding: spacing(32),
+            stackOnMobile: true,
+            columns: [
+                createColumn([
+                    { id: uid(), type: 'heading', level: 2, html: 'Quick question, {{first_name|there}}', align: 'center' },
+                    { id: uid(), type: 'text', html: 'It takes one click and helps us more than you know.', align: 'center' },
+                    {
+                        id: uid(),
+                        type: 'rating',
+                        mode: 'nps',
+                        question: 'How likely are you to recommend us to a friend?',
+                        url: '{{survey_url}}',
+                        lowLabel: 'Not likely',
+                        highLabel: 'Very likely',
+                        align: 'center',
+                        padding: spacing(12, 0),
+                    },
+                ]),
+            ],
+        }),
+    },
     footer: {
         label: 'Footer',
         description: 'Social links, address and unsubscribe',
@@ -389,11 +434,14 @@ export const PREBUILT_SECTIONS: Record<string, { label: string; description: str
                     },
                     {
                         id: uid(),
-                        type: 'text',
+                        type: 'footer',
+                        companyName: brand?.companyName || 'Acme Inc',
+                        address: brand?.address || '123 Market Street, San Francisco, CA 94103',
+                        note: 'You’re receiving this because you signed up with us.',
+                        showViewInBrowser: true,
+                        showUnsubscribe: true,
+                        showPreferences: true,
                         align: 'center',
-                        fontSize: 12,
-                        color: '#71717a',
-                        html: `${escapeText(brand?.companyName || 'Acme Inc')} · ${escapeText(brand?.address || '123 Market Street, San Francisco, CA 94103')}<br>You’re receiving this because you signed up with us.<br><a href="{{unsubscribe_url}}">Unsubscribe</a> · <a href="{{preferences_url}}">Email preferences</a>`,
                     },
                 ]),
             ],

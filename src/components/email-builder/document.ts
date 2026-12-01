@@ -173,6 +173,117 @@ export interface ProgressBlock extends BlockBase {
     height?: number
 }
 
+export interface RatingBlock extends BlockBase {
+    type: 'rating'
+    mode: 'stars' | 'numbers' | 'nps'
+    question?: string
+    /** Each score links to url?score=N (or &score=N). */
+    url: string
+    lowLabel?: string
+    highLabel?: string
+    color?: string
+    align?: Align
+}
+
+export interface GroupButton {
+    text: string
+    href: string
+    variant: 'filled' | 'outline'
+    backgroundColor?: string
+    textColor?: string
+}
+
+export interface ButtonGroupBlock extends BlockBase {
+    type: 'buttons'
+    buttons: GroupButton[]
+    align?: Align
+    borderRadius?: number
+    fontSize?: number
+}
+
+export type ListIcon = 'check' | 'cross' | 'star' | 'arrow' | 'dot' | 'number'
+
+export interface IconListBlock extends BlockBase {
+    type: 'iconList'
+    icon: ListIcon
+    items: string[]
+    iconColor?: string
+    iconBackground?: string
+    fontSize?: number
+    color?: string
+}
+
+export interface BadgeBlock extends BlockBase {
+    type: 'badge'
+    text: string
+    align?: Align
+    backgroundColor?: string
+    textColor?: string
+    borderRadius?: number
+    fontSize?: number
+}
+
+export interface FooterBlock extends BlockBase {
+    type: 'footer'
+    companyName?: string
+    address?: string
+    note?: string
+    showViewInBrowser: boolean
+    showUnsubscribe: boolean
+    showPreferences: boolean
+    align?: Align
+    fontSize?: number
+    color?: string
+    linkColor?: string
+}
+
+export const CALENDAR_PROVIDERS = ['google', 'outlook', 'office365', 'yahoo', 'apple'] as const
+export type CalendarProvider = (typeof CALENDAR_PROVIDERS)[number]
+export const CALENDAR_LABELS: Record<CalendarProvider, string> = {
+    google: 'Google',
+    outlook: 'Outlook.com',
+    office365: 'Office 365',
+    yahoo: 'Yahoo',
+    apple: 'Apple / iCal',
+}
+
+export interface CalendarBlock extends BlockBase {
+    type: 'calendar'
+    title: string
+    /** ISO 8601, UTC */
+    start: string
+    durationMinutes: number
+    location?: string
+    details?: string
+    providers: CalendarProvider[]
+    label?: string
+    align?: Align
+    backgroundColor?: string
+    textColor?: string
+    borderRadius?: number
+}
+
+export interface CountdownBlock extends BlockBase {
+    type: 'countdown'
+    /** ISO 8601, UTC */
+    endsAt: string
+    backgroundColor?: string
+    textColor?: string
+    align?: Align
+    width?: number
+}
+
+export interface QrCodeBlock extends BlockBase {
+    type: 'qrcode'
+    data: string
+    size?: number
+    color?: string
+    backgroundColor?: string
+    align?: Align
+    alt: string
+    caption?: string
+}
+
 export type Block =
     | TextBlock
     | HeadingBlock
@@ -190,6 +301,14 @@ export type Block =
     | QuoteBlock
     | SignatureBlock
     | ProgressBlock
+    | RatingBlock
+    | ButtonGroupBlock
+    | IconListBlock
+    | BadgeBlock
+    | FooterBlock
+    | CalendarBlock
+    | CountdownBlock
+    | QrCodeBlock
 
 export type BlockType = Block['type']
 
@@ -334,6 +453,53 @@ export function createBlock(type: BlockType): Block {
             return { id, type, name: 'Alex Morgan', title: 'Founder, Acme', imageUrl: 'https://placehold.co/112x112/e4e4e7/71717a/png?text=AM' }
         case 'progress':
             return { id, type, value: 60, label: 'Profile 60% complete' }
+        case 'rating':
+            return { id, type, mode: 'stars', question: 'How would you rate your experience?', url: '{{survey_url}}', align: 'center' }
+        case 'buttons':
+            return {
+                id,
+                type,
+                align: 'center',
+                buttons: [
+                    { text: 'Get started', href: 'https://', variant: 'filled' },
+                    { text: 'Learn more', href: 'https://', variant: 'outline' },
+                ],
+            }
+        case 'iconList':
+            return { id, type, icon: 'check', items: ['Unlimited projects', 'Priority support', 'Cancel anytime'] }
+        case 'badge':
+            return { id, type, text: 'New', align: 'left' }
+        case 'footer':
+            return {
+                id,
+                type,
+                companyName: 'Acme Inc',
+                address: '123 Market Street, San Francisco, CA 94103',
+                note: 'You’re receiving this because you signed up with us.',
+                showViewInBrowser: true,
+                showUnsubscribe: true,
+                showPreferences: true,
+                align: 'center',
+            }
+        case 'calendar': {
+            const start = new Date(Date.now() + 7 * 86400e3)
+            start.setUTCHours(17, 0, 0, 0)
+            return {
+                id,
+                type,
+                title: 'Event name',
+                start: start.toISOString(),
+                durationMinutes: 60,
+                location: 'Online',
+                providers: ['google', 'outlook', 'apple'],
+                label: 'Add to your calendar',
+                align: 'center',
+            }
+        }
+        case 'countdown':
+            return { id, type, endsAt: new Date(Date.now() + 3 * 86400e3).toISOString(), align: 'center' }
+        case 'qrcode':
+            return { id, type, data: 'https://', alt: 'QR code', size: 160, align: 'center' }
     }
 }
 
@@ -476,6 +642,14 @@ export const BLOCK_LABELS: Record<BlockType, string> = {
     quote: 'Quote',
     signature: 'Signature',
     progress: 'Progress',
+    rating: 'Rating',
+    buttons: 'Buttons',
+    iconList: 'Icon list',
+    badge: 'Badge',
+    footer: 'Footer',
+    calendar: 'Calendar',
+    countdown: 'Countdown',
+    qrcode: 'QR code',
 }
 
 /** Strip tags for layer names and plain-text checks. */

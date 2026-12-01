@@ -10,7 +10,7 @@
  * backend sets on /auth/otp/verify + /auth/register.
  */
 
-const BASE_URL = (import.meta.env.VITE_API_URL as string | undefined) ?? 'http://localhost:4000/api/v1'
+export const BASE_URL = (import.meta.env.VITE_API_URL as string | undefined) ?? 'http://localhost:4000/api/v1'
 
 const AT_KEY = 'mailix_at'
 const RT_KEY = 'mailix_rt'
