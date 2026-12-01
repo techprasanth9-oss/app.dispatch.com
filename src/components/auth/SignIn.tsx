@@ -382,9 +382,6 @@ const SignIn: React.FC = () => {
   const [otp, setOtp] = useState("");
   const [regName, setRegName] = useState("");
   const [regWorkspace, setRegWorkspace] = useState("");
-  // Handed out by the backend on OTP verify for new-user emails. Consumed by
-  // register() immediately in signup mode — never leaves this component.
-  const [registrationToken, setRegistrationToken] = useState<string | null>(null);
 
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -410,7 +407,6 @@ const SignIn: React.FC = () => {
     setStep("form");
     setErrors({});
     setOtp("");
-    setRegistrationToken(null);
   };
 
   /** Form submit — mode-aware validation, then triggers OTP send. */
@@ -483,7 +479,6 @@ const SignIn: React.FC = () => {
         setOtp("");
         return;
       }
-      setRegistrationToken(token);
 
       // Immediately register with the details we already collected in step 1
       await register(

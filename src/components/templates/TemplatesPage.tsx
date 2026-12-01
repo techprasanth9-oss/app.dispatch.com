@@ -485,7 +485,6 @@ export default function TemplatesPage() {
                       title: tpl.name,
                       description: tpl.description || '',
                       category: 'Gallery',
-                      data: tpl.editorData,
                     }}
                     onOpen={() => handleCopyFromGallery(tpl)}
                     actionLabel={

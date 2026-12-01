@@ -25,7 +25,6 @@ function fixMultiSetCookieDev(): PluginOption {
     configureServer(server) {
       server.middlewares.use((_req, res, next) => {
         const originalWriteHead = res.writeHead.bind(res);
-        // @ts-expect-error — overwriting writeHead at runtime is intentional
         res.writeHead = function (
           status: number,
           statusOrHeaders?: string | any[] | Record<string, any>,

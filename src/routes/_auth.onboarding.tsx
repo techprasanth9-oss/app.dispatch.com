@@ -503,7 +503,7 @@ function Step1(props: {
     timezone: string
     setTimezone: (v: string) => void
     onPickFile: () => void
-    fileRef: React.RefObject<HTMLInputElement>
+    fileRef: React.RefObject<HTMLInputElement | null>
     onFile: (files: FileList | null) => void
     initials: string
 }) {
@@ -615,7 +615,7 @@ function Step2(props: {
     useCases: string[]
     toggleUseCase: (v: string) => void
     onPickLogo: () => void
-    logoFileRef: React.RefObject<HTMLInputElement>
+    logoFileRef: React.RefObject<HTMLInputElement | null>
     onLogoFile: (files: FileList | null) => void
 }) {
     return (

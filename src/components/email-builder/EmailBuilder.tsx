@@ -39,9 +39,9 @@ import {
     type TemplateVariable,
 } from '../../services/templateService'
 import Toast from '../common/Toast'
-import SendTestEmailDialog from '../builder/SendTestEmailDialog'
-import VariablesPanel from '../builder/VariablesPanel'
-import VersionHistoryPanel from '../builder/VersionHistoryPanel'
+import SendTestEmailDialog from './SendTestEmailDialog'
+import VariablesPanel from './VariablesPanel'
+import VersionHistoryPanel from './VersionHistoryPanel'
 import Canvas from './Canvas'
 import type { RenderStats } from './checks'
 import { collisionDetection, DropIndicatorContext, isSectionDrag, type DropIndicator } from './dnd'
