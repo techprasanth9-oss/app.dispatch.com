@@ -7,7 +7,9 @@ import {
     SOCIAL_NETWORKS,
     findBlock,
     findColumn,
+    brandKitFromSettings,
     type Block,
+    type BrandKit,
     type ButtonBlock,
     type Column,
     type HideOn,
@@ -30,12 +32,20 @@ import {
 } from './fields'
 import type { EmailEditor } from './store'
 
+export interface BrandKitControls {
+    kit: BrandKit | null
+    canEdit: boolean
+    onApply: () => void
+    onSave: (kit: BrandKit) => Promise<void>
+}
+
 interface Props {
     editor: EmailEditor
     stats: RenderStats | null
+    brand: BrandKitControls
 }
 
-export default function Inspector({ editor, stats }: Props) {
+export default function Inspector({ editor, stats, brand }: Props) {
     const [tab, setTab] = useState<'design' | 'checks'>('design')
     const checks = runChecks(editor.doc, stats)
     const errors = checks.filter((c) => c.level === 'error').length
@@ -70,7 +80,7 @@ export default function Inspector({ editor, stats }: Props) {
             </div>
             <div className="flex-1 overflow-y-auto">
                 {tab === 'design' ? (
-                    <DesignTab editor={editor} />
+                    <DesignTab editor={editor} brand={brand} />
                 ) : (
                     <ChecksTab
                         checks={checks}
@@ -87,7 +97,7 @@ export default function Inspector({ editor, stats }: Props) {
 
 // ── Design tab: routes to the right editor for the selection ────────
 
-function DesignTab({ editor }: { editor: EmailEditor }) {
+function DesignTab({ editor, brand }: { editor: EmailEditor; brand: BrandKitControls }) {
     const { doc, selection } = editor
     if (selection?.kind === 'block') {
         const loc = findBlock(doc, selection.id)
@@ -101,7 +111,7 @@ function DesignTab({ editor }: { editor: EmailEditor }) {
         const loc = findColumn(doc, selection.id)
         if (loc) return <ColumnInspector editor={editor} column={loc.column} />
     }
-    return <EmailSettings editor={editor} />
+    return <EmailSettings editor={editor} brand={brand} />
 }
 
 function Header({ title, subtitle, onClose }: { title: string; subtitle?: string; onClose?: () => void }) {
@@ -139,12 +149,13 @@ function VisibilityField({ value, onChange }: { value: HideOn | undefined; onCha
 
 // ── Email settings (nothing selected) ────────────────────────────────
 
-function EmailSettings({ editor }: { editor: EmailEditor }) {
+function EmailSettings({ editor, brand }: { editor: EmailEditor; brand: BrandKitControls }) {
     const s = editor.doc.settings
     const set = editor.updateSettings
     return (
         <>
             <Header title="Email settings" subtitle="Applies to the whole email. Select an element to edit it." />
+            <BrandKitGroup editor={editor} brand={brand} />
             <Group title="Inbox">
                 <Field label="Preheader" hint="The preview text shown after the subject line in most inboxes. Aim for 40–100 characters.">
                     <TextField value={s.preheader ?? ''} onChange={(v) => set({ preheader: v }, 'preheader')} placeholder="A short summary that makes people open" />
@@ -192,6 +203,87 @@ function EmailSettings({ editor }: { editor: EmailEditor }) {
                 </Field>
             </Group>
         </>
+    )
+}
+
+function BrandKitGroup({ editor, brand }: { editor: EmailEditor; brand: BrandKitControls }) {
+    const [editing, setEditing] = useState(false)
+    const [draft, setDraft] = useState<BrandKit>(() => brandKitFromSettings(editor.doc.settings, brand.kit))
+    const [busy, setBusy] = useState(false)
+
+    const startEditing = () => {
+        // Capture the email's current look; keep logo/footer details from the stored kit
+        setDraft(brandKitFromSettings(editor.doc.settings, brand.kit))
+        setEditing(true)
+    }
+
+    const save = async () => {
+        setBusy(true)
+        try {
+            await brand.onSave(draft)
+            setEditing(false)
+        } finally {
+            setBusy(false)
+        }
+    }
+
+    const btn = 'flex-1 h-8 rounded-md border border-line text-[12px] font-medium text-ink hover:border-line-strong disabled:opacity-40'
+
+    return (
+        <Group title="Brand kit">
+            {!editing ? (
+                <>
+                    <p className="text-[11.5px] text-ink-muted leading-snug">
+                        {brand.kit
+                            ? 'Your workspace colours, fonts, logo and footer. New emails start from it.'
+                            : 'Save this email’s colours and fonts, plus your logo and footer details, to reuse in every email.'}
+                    </p>
+                    {brand.kit && (
+                        <div className="flex items-center gap-1.5">
+                            {[brand.kit.primaryColor, brand.kit.textColor, brand.kit.backgroundColor, brand.kit.contentBackgroundColor].map((c, i) => (
+                                <span key={i} className="w-6 h-6 rounded-full border border-line" style={{ background: c }} title={c} />
+                            ))}
+                        </div>
+                    )}
+                    <div className="flex gap-1.5">
+                        {brand.kit && (
+                            <button type="button" className={btn} onClick={brand.onApply}>
+                                Apply to email
+                            </button>
+                        )}
+                        {brand.canEdit && (
+                            <button type="button" className={btn} onClick={startEditing}>
+                                {brand.kit ? 'Update kit' : 'Create kit'}
+                            </button>
+                        )}
+                    </div>
+                </>
+            ) : (
+                <>
+                    <p className="text-[11.5px] text-ink-muted leading-snug">Colours and fonts come from this email’s settings below.</p>
+                    <Field label="Logo URL">
+                        <TextField value={draft.logoUrl ?? ''} onChange={(v) => setDraft({ ...draft, logoUrl: v || undefined })} placeholder="https://…/logo.png" />
+                    </Field>
+                    <Field label="Company name">
+                        <TextField value={draft.companyName ?? ''} onChange={(v) => setDraft({ ...draft, companyName: v || undefined })} />
+                    </Field>
+                    <Field label="Postal address" hint="Required in marketing email footers (CAN-SPAM, GDPR).">
+                        <TextField value={draft.address ?? ''} onChange={(v) => setDraft({ ...draft, address: v || undefined })} />
+                    </Field>
+                    <Field label="Button corner radius">
+                        <NumberField value={draft.buttonRadius} min={0} max={50} unit="px" onChange={(v) => setDraft({ ...draft, buttonRadius: v })} />
+                    </Field>
+                    <div className="flex gap-1.5">
+                        <button type="button" className={btn} onClick={() => setEditing(false)}>
+                            Cancel
+                        </button>
+                        <button type="button" disabled={busy} onClick={save} className="flex-1 h-8 rounded-md bg-accent hover:bg-accent-hover text-white text-[12px] font-medium disabled:opacity-50">
+                            {busy ? 'Saving…' : 'Save brand kit'}
+                        </button>
+                    </div>
+                </>
+            )}
+        </Group>
     )
 }
 

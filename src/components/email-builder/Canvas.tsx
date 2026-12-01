@@ -1,5 +1,5 @@
 import { useDraggable, useDroppable } from '@dnd-kit/core'
-import { ArrowDown, ArrowUp, Copy, EyeOff, GripVertical, Plus, Trash2 } from 'lucide-react'
+import { ArrowDown, ArrowUp, BookmarkPlus, Copy, EyeOff, GripVertical, Plus, Trash2 } from 'lucide-react'
 import type { ReactNode } from 'react'
 import BlockView from './BlockView'
 import { useDropIndicator } from './dnd'
@@ -14,9 +14,10 @@ interface CanvasProps {
     device: 'desktop' | 'mobile'
     variables: Array<{ slug: string; name: string }>
     onAddFirstSection: () => void
+    onSaveSection: (section: Section) => void
 }
 
-export default function Canvas({ editor, device, variables, onAddFirstSection }: CanvasProps) {
+export default function Canvas({ editor, device, variables, onAddFirstSection, onSaveSection }: CanvasProps) {
     const { doc } = editor
     const width = device === 'mobile' ? 375 : doc.settings.width
 
@@ -40,6 +41,7 @@ export default function Canvas({ editor, device, variables, onAddFirstSection }:
                         editor={editor}
                         device={device}
                         variables={variables}
+                        onSave={() => onSaveSection(section)}
                     />
                 ))}
                 <CanvasEnd empty={doc.sections.length === 0} onAdd={onAddFirstSection} />
@@ -108,9 +110,10 @@ interface SectionProps {
     editor: EmailEditor
     device: 'desktop' | 'mobile'
     variables: Array<{ slug: string; name: string }>
+    onSave: () => void
 }
 
-function SectionView({ section, index, total, doc, editor, device, variables }: SectionProps) {
+function SectionView({ section, index, total, doc, editor, device, variables, onSave }: SectionProps) {
     const dndId = `section:${section.id}`
     const drop = useDroppable({ id: dndId })
     const drag = useDraggable({ id: dndId })
@@ -145,6 +148,9 @@ function SectionView({ section, index, total, doc, editor, device, variables }: 
                 </ToolButton>
                 <ToolButton title="Move down" disabled={index === total - 1} onClick={() => editor.moveSection(index, index + 1)}>
                     <ArrowDown className="w-3.5 h-3.5" />
+                </ToolButton>
+                <ToolButton title="Save to saved sections" onClick={onSave}>
+                    <BookmarkPlus className="w-3.5 h-3.5" />
                 </ToolButton>
                 <ToolButton title="Duplicate section" onClick={() => editor.duplicateSection(section.id)}>
                     <Copy className="w-3.5 h-3.5" />

@@ -5,6 +5,7 @@ import { pointerWithin, type CollisionDetection } from '@dnd-kit/core'
 //   new-block:<type>        palette block
 //   new-section:<preset>    palette column layout
 //   new-prebuilt:<key>      palette ready-made section
+//   new-saved:<blockId>     palette saved section
 //   block:<id>              existing block (draggable + droppable)
 //   section:<id>            existing section (draggable + droppable)
 //   column:<id>             column (droppable)
@@ -21,7 +22,7 @@ export const DropIndicatorContext = createContext<DropIndicator | null>(null)
 export const useDropIndicator = () => useContext(DropIndicatorContext)
 
 export function isSectionDrag(activeId: string): boolean {
-    return activeId.startsWith('section:') || activeId.startsWith('new-section:') || activeId.startsWith('new-prebuilt:')
+    return activeId.startsWith('section:') || activeId.startsWith('new-section:') || activeId.startsWith('new-prebuilt:') || activeId.startsWith('new-saved:')
 }
 
 /**

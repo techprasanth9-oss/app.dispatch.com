@@ -394,3 +394,56 @@ export const BLOCK_LABELS: Record<BlockType, string> = {
 export function plainText(html: string): string {
     return html.replace(/<[^>]+>/g, '').replace(/&nbsp;/g, ' ').replace(/\s+/g, ' ').trim()
 }
+
+// ── Brand kit ────────────────────────────────────────────────────────
+// Stored on the workspace (Workspace.brandKit). New emails start from it
+// and ready-made sections pick up its logo, footer details and socials.
+
+export interface BrandKit {
+    logoUrl?: string
+    primaryColor: string
+    textColor: string
+    headingColor?: string
+    backgroundColor: string
+    contentBackgroundColor: string
+    fontFamily: string
+    headingFontFamily?: string
+    buttonRadius: number
+    companyName?: string
+    address?: string
+    social?: Array<{ network: SocialNetwork; href: string }>
+}
+
+export function applyBrandKit(settings: DocumentSettings, kit: BrandKit): DocumentSettings {
+    return {
+        ...settings,
+        backgroundColor: kit.backgroundColor,
+        contentBackgroundColor: kit.contentBackgroundColor,
+        fontFamily: kit.fontFamily,
+        headingFontFamily: kit.headingFontFamily,
+        textColor: kit.textColor,
+        headingColor: kit.headingColor,
+        linkColor: kit.primaryColor,
+    }
+}
+
+/** Capture the current email's styles as a brand kit, keeping kit-only fields. */
+export function brandKitFromSettings(settings: DocumentSettings, base?: BrandKit | null): BrandKit {
+    return {
+        ...base,
+        primaryColor: settings.linkColor,
+        textColor: settings.textColor,
+        headingColor: settings.headingColor,
+        backgroundColor: settings.backgroundColor,
+        contentBackgroundColor: settings.contentBackgroundColor,
+        fontFamily: settings.fontFamily,
+        headingFontFamily: settings.headingFontFamily,
+        buttonRadius: base?.buttonRadius ?? 6,
+    }
+}
+
+export function createBrandedDocument(kit?: BrandKit | null): EmailDocument {
+    const doc = createDocument()
+    if (kit) doc.settings = applyBrandKit(doc.settings, kit)
+    return doc
+}

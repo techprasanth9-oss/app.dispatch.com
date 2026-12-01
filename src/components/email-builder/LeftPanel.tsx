@@ -15,7 +15,10 @@ import {
     PlaySquare,
     Share2,
     Shapes,
+    Bookmark,
+    X,
 } from 'lucide-react'
+import type { SavedSection } from '../../services/blockService'
 import { useState, type ReactNode } from 'react'
 import {
     BLOCK_LABELS,
@@ -23,8 +26,10 @@ import {
     createBlock,
     createSection,
     plainText,
+    cloneWithNewIds,
     type Block,
     type BlockType,
+    type BrandKit,
 } from './document'
 import { PREBUILT_SECTIONS } from './prebuilt'
 import type { EmailEditor } from './store'
@@ -47,7 +52,14 @@ const BLOCK_ORDER: BlockType[] = ['heading', 'text', 'image', 'button', 'list', 
 
 type Tab = 'blocks' | 'sections' | 'layers'
 
-export default function LeftPanel({ editor }: { editor: EmailEditor }) {
+interface LeftPanelProps {
+    editor: EmailEditor
+    brand: BrandKit | null
+    savedSections: SavedSection[]
+    onDeleteSaved: (id: string) => void
+}
+
+export default function LeftPanel({ editor, brand, savedSections, onDeleteSaved }: LeftPanelProps) {
     const [tab, setTab] = useState<Tab>('blocks')
 
     return (
@@ -66,7 +78,7 @@ export default function LeftPanel({ editor }: { editor: EmailEditor }) {
 
             <div className="flex-1 overflow-y-auto p-3">
                 {tab === 'blocks' && <BlocksTab editor={editor} />}
-                {tab === 'sections' && <SectionsTab editor={editor} />}
+                {tab === 'sections' && <SectionsTab editor={editor} brand={brand} saved={savedSections} onDeleteSaved={onDeleteSaved} />}
                 {tab === 'layers' && <LayersTab editor={editor} />}
             </div>
         </aside>
@@ -146,10 +158,56 @@ function BlocksTab({ editor }: { editor: EmailEditor }) {
     )
 }
 
-function SectionsTab({ editor }: { editor: EmailEditor }) {
+function SectionsTab({
+    editor,
+    brand,
+    saved,
+    onDeleteSaved,
+}: {
+    editor: EmailEditor
+    brand: BrandKit | null
+    saved: SavedSection[]
+    onDeleteSaved: (id: string) => void
+}) {
     return (
         <>
+            <GroupLabel>Saved sections</GroupLabel>
+            {saved.length === 0 ? (
+                <p className="text-[11.5px] text-ink-muted mb-4 leading-snug">
+                    Hover a section on the canvas and click the bookmark to reuse it in any email in this workspace.
+                </p>
+            ) : (
+                <div className="space-y-2 mb-5">
+                    {saved.map((s) => (
+                        <div key={s._id} className="relative group/saved">
+                            <PaletteTile
+                                id={`new-saved:${s._id}`}
+                                wide
+                                icon={<Bookmark className="w-4 h-4" />}
+                                label={s.name}
+                                description={s.scope === 'global' ? 'Shared by Mailix' : 'Saved in this workspace'}
+                                onClick={() => {
+                                    const section = s.editorData.sections?.[0]
+                                    if (section) editor.insertSection(cloneWithNewIds(section))
+                                }}
+                            />
+                            {s.scope === 'workspace' && (
+                                <button
+                                    type="button"
+                                    title="Delete saved section"
+                                    onClick={() => onDeleteSaved(s._id)}
+                                    className="absolute top-1.5 right-1.5 w-6 h-6 inline-flex items-center justify-center rounded text-ink-subtle hover:text-error hover:bg-error/10 opacity-0 group-hover/saved:opacity-100"
+                                >
+                                    <X className="w-3.5 h-3.5" />
+                                </button>
+                            )}
+                        </div>
+                    ))}
+                </div>
+            )}
+
             <GroupLabel>Ready-made sections</GroupLabel>
+            {brand && <p className="text-[11.5px] text-ink-muted mb-2">Using your brand kit’s logo, footer and social links.</p>}
             <div className="space-y-2">
                 {Object.entries(PREBUILT_SECTIONS).map(([key, preset]) => (
                     <PaletteTile
@@ -159,7 +217,7 @@ function SectionsTab({ editor }: { editor: EmailEditor }) {
                         icon={<LayoutGrid className="w-4 h-4" />}
                         label={preset.label}
                         description={preset.description}
-                        onClick={() => editor.insertSection(preset.create())}
+                        onClick={() => editor.insertSection(preset.create(brand))}
                     />
                 ))}
             </div>

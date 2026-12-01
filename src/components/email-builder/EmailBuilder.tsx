@@ -38,6 +38,8 @@ import {
     updateTemplate,
     type TemplateVariable,
 } from '../../services/templateService'
+import { getWorkspace, updateWorkspace } from '../../services/workspaceService'
+import { deleteSavedSection, listSavedSections, saveSection, type SavedSection } from '../../services/blockService'
 import Toast from '../common/Toast'
 import SendTestEmailDialog from './SendTestEmailDialog'
 import VariablesPanel from './VariablesPanel'
@@ -48,7 +50,9 @@ import { collisionDetection, DropIndicatorContext, isSectionDrag, type DropIndic
 import {
     BLOCK_LABELS,
     LAYOUT_PRESETS,
+    applyBrandKit,
     cloneWithNewIds,
+    createBrandedDocument,
     createBlock,
     createDocument,
     createSection,
@@ -58,6 +62,7 @@ import {
     uid,
     type Block,
     type BlockType,
+    type BrandKit,
     type Section,
 } from './document'
 import Inspector from './Inspector'
@@ -112,6 +117,10 @@ export default function EmailBuilder({ templateId: initialTemplateId }: { templa
     const [showImport, setShowImport] = useState(false)
     const [toast, setToast] = useState<{ message: string; type: 'success' | 'error' } | null>(null)
 
+    const [brandKit, setBrandKit] = useState<BrandKit | null>(null)
+    const [canEditBrand, setCanEditBrand] = useState(false)
+    const [savedSections, setSavedSections] = useState<SavedSection[]>([])
+
     const clipboard = useRef<Clip | null>(null)
     const savingRef = useRef(false)
 
@@ -143,6 +152,74 @@ export default function EmailBuilder({ templateId: initialTemplateId }: { templa
         }
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [initialTemplateId])
+
+    // ── Workspace brand kit + saved sections ─────────────────────────
+    useEffect(() => {
+        if (!workspaceId) return
+        getWorkspace(workspaceId)
+            .then(({ data }) => {
+                setBrandKit(data.brandKit ?? null)
+                setCanEditBrand(data.role === 'owner' || data.role === 'admin')
+            })
+            .catch(() => {})
+        listSavedSections()
+            .then(setSavedSections)
+            .catch(() => {})
+    }, [workspaceId])
+
+    // A brand-new, untouched email starts from the brand kit
+    const brandedRef = useRef(false)
+    useEffect(() => {
+        if (brandedRef.current || !brandKit || initialTemplateId || templateId || editor.canUndo || doc.sections.length) return
+        brandedRef.current = true
+        const branded = createBrandedDocument(brandKit)
+        editor.reset(branded)
+        setSavedSnapshot(JSON.stringify(branded))
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [brandKit])
+
+    const handleSaveSection = async (section: Section) => {
+        const label = window.prompt('Name this section so you can find it later', 'My section')
+        if (!label?.trim()) return
+        try {
+            const saved = await saveSection(label.trim(), { ...doc, sections: [section] })
+            setSavedSections((prev) => [saved, ...prev])
+            setToast({ message: `“${saved.name}” added to saved sections`, type: 'success' })
+        } catch (err: any) {
+            setToast({ message: err.message || 'Could not save section', type: 'error' })
+        }
+    }
+
+    const handleDeleteSaved = async (id: string) => {
+        if (!window.confirm('Delete this saved section? Emails already using it are not affected.')) return
+        try {
+            await deleteSavedSection(id)
+            setSavedSections((prev) => prev.filter((s) => s._id !== id))
+        } catch (err: any) {
+            setToast({ message: err.message || 'Could not delete section', type: 'error' })
+        }
+    }
+
+    const brandControls = {
+        kit: brandKit,
+        canEdit: canEditBrand,
+        onApply: () => {
+            if (!brandKit) return
+            editor.updateSettings(applyBrandKit(doc.settings, brandKit), 'brand')
+            setToast({ message: 'Brand kit applied', type: 'success' })
+        },
+        onSave: async (kit: BrandKit) => {
+            if (!workspaceId) return
+            try {
+                const res = await updateWorkspace(workspaceId, { brandKit: kit })
+                setBrandKit(res.data.brandKit ?? kit)
+                setToast({ message: 'Brand kit saved for this workspace', type: 'success' })
+            } catch (err: any) {
+                setToast({ message: err.message || 'Could not save brand kit', type: 'error' })
+                throw err
+            }
+        },
+    }
 
     // ── Save ─────────────────────────────────────────────────────────
     const save = useCallback(
@@ -328,9 +405,13 @@ export default function EmailBuilder({ templateId: initialTemplateId }: { templa
                 editor.moveSection(from, from < target ? target - 1 : target)
             } else if (activeId.startsWith('new-section:')) {
                 editor.insertSection(createSection(activeId.slice('new-section:'.length)), target)
+            } else if (activeId.startsWith('new-saved:')) {
+                const saved = savedSections.find((s) => s._id === activeId.slice('new-saved:'.length))
+                const section = saved?.editorData.sections?.[0]
+                if (section) editor.insertSection(cloneWithNewIds(section), target)
             } else {
                 const preset = PREBUILT_SECTIONS[activeId.slice('new-prebuilt:'.length)]
-                if (preset) editor.insertSection(preset.create(), target)
+                if (preset) editor.insertSection(preset.create(brandKit), target)
             }
             return
         }
@@ -374,10 +455,11 @@ export default function EmailBuilder({ templateId: initialTemplateId }: { templa
         if (kind === 'new-block') return BLOCK_LABELS[key as BlockType]
         if (kind === 'new-section') return LAYOUT_PRESETS[key]?.label
         if (kind === 'new-prebuilt') return PREBUILT_SECTIONS[key]?.label
+        if (kind === 'new-saved') return savedSections.find((s) => s._id === key)?.name ?? 'Saved section'
         if (kind === 'section') return 'Section'
         const loc = findBlock(doc, key)
         return loc ? BLOCK_LABELS[loc.block.type] : 'Block'
-    }, [activeDrag, doc])
+    }, [activeDrag, doc, savedSections])
 
     // ── Export / send ────────────────────────────────────────────────
     const exportAs = async (format: 'html' | 'mjml' | 'ejs' | 'json') => {
@@ -509,13 +591,13 @@ export default function EmailBuilder({ templateId: initialTemplateId }: { templa
             {/* ── Workspace ───────────────────────────────────────── */}
             <DndContext sensors={sensors} collisionDetection={collisionDetection} onDragStart={onDragStart} onDragMove={onDragMove} onDragEnd={onDragEnd} onDragCancel={() => { setActiveDrag(null); setIndicator(null) }}>
                 <div className="flex-1 flex overflow-hidden">
-                    <LeftPanel editor={editor} />
+                    <LeftPanel editor={editor} brand={brandKit} savedSections={savedSections} onDeleteSaved={handleDeleteSaved} />
                     <main className="flex-1 overflow-auto canvas-grid relative">
                         <DropIndicatorContext.Provider value={indicator}>
-                            <Canvas editor={editor} device={device} variables={insertableVars} onAddFirstSection={() => editor.insertSection(createSection('1'))} />
+                            <Canvas editor={editor} device={device} variables={insertableVars} onAddFirstSection={() => editor.insertSection(createSection('1'))} onSaveSection={handleSaveSection} />
                         </DropIndicatorContext.Provider>
                     </main>
-                    <Inspector editor={editor} stats={stats} />
+                    <Inspector editor={editor} stats={stats} brand={brandControls} />
                 </div>
                 <DragOverlay dropAnimation={null}>
                     {dragLabel && (

@@ -1,4 +1,5 @@
 import { api } from './api'
+import type { BrandKit } from '../components/email-builder/document'
 
 export interface Workspace {
   _id: string
@@ -13,6 +14,7 @@ export interface Workspace {
   timezone?: string | null
   brandColor?: string | null
   brandFont?: string | null
+  brandKit?: BrandKit | null
   plan: string
   maxTemplates?: number
   maxMembers?: number
@@ -74,6 +76,7 @@ export function updateWorkspace(
     timezone?: string | null
     brandColor?: string | null
     brandFont?: string | null
+    brandKit?: BrandKit | null
   },
 ) {
   return api.patch<{ success: boolean; data: Workspace }>(`/workspaces/${wsId}`, data)
