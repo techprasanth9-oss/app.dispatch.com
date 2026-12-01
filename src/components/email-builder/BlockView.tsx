@@ -245,5 +245,144 @@ export default function BlockView({ block, settings, variables, onChange }: Prop
                     dangerouslySetInnerHTML={{ __html: sanitizeCustomHtml(block.html) }}
                 />
             )
+
+        case 'table': {
+            const border = block.borderColor ?? '#e4e4e7'
+            const cellPad = block.cellPadding ?? 10
+            return (
+                <div style={wrapper}>
+                    <table
+                        style={{
+                            width: '100%',
+                            borderCollapse: 'collapse',
+                            fontSize: block.fontSize ?? 14,
+                            color: block.textColor ?? settings.textColor,
+                            fontFamily: settings.fontFamily,
+                            lineHeight: 1.4,
+                            border: block.bordered ? `1px solid ${border}` : undefined,
+                        }}
+                    >
+                        <tbody>
+                            {block.rows.map((row, ri) => {
+                                const isHeader = !!block.headerRow && ri === 0
+                                const stripe = !isHeader && block.striped && (ri - (block.headerRow ? 1 : 0)) % 2 === 1
+                                return (
+                                    <tr key={ri}>
+                                        {row.map((cell, ci) => {
+                                            const Cell = isHeader ? 'th' : 'td'
+                                            return (
+                                                <Cell
+                                                    key={ci}
+                                                    style={{
+                                                        padding: cellPad,
+                                                        textAlign: block.columnAlign?.[ci] ?? 'left',
+                                                        border: block.bordered ? `1px solid ${border}` : undefined,
+                                                        borderBottom: `1px solid ${border}`,
+                                                        background: isHeader ? block.headerBackgroundColor ?? '#f4f4f5' : stripe ? block.stripeColor ?? '#fafafa' : undefined,
+                                                        color: isHeader ? block.headerTextColor ?? settings.headingColor ?? settings.textColor : undefined,
+                                                        fontWeight: isHeader ? 700 : undefined,
+                                                    }}
+                                                >
+                                                    <RichText
+                                                        singleLine
+                                                        html={cell}
+                                                        variables={variables}
+                                                        placeholder="—"
+                                                        onChange={(html) => {
+                                                            const rows = block.rows.map((r) => [...r])
+                                                            rows[ri][ci] = html
+                                                            onChange({ rows })
+                                                        }}
+                                                    />
+                                                </Cell>
+                                            )
+                                        })}
+                                    </tr>
+                                )
+                            })}
+                        </tbody>
+                    </table>
+                </div>
+            )
+        }
+
+        case 'coupon': {
+            const justify = { left: 'flex-start', center: 'center', right: 'flex-end' }[block.align ?? 'center']
+            const color = block.textColor ?? settings.textColor
+            return (
+                <div style={{ ...wrapper, display: 'flex', justifyContent: justify, fontFamily: settings.fontFamily }}>
+                    <div
+                        style={{
+                            padding: '14px 28px',
+                            border: `2px dashed ${block.borderColor ?? settings.linkColor}`,
+                            background: block.backgroundColor ?? '#ffffff',
+                            borderRadius: 6,
+                            textAlign: 'center',
+                            color,
+                        }}
+                    >
+                        {block.label && <div style={{ fontSize: 13, marginBottom: 6 }}>{block.label}</div>}
+                        <div style={{ fontFamily: "'Courier New', Courier, monospace", fontSize: block.fontSize ?? 24, fontWeight: 700, letterSpacing: 3 }}>
+                            {block.code || 'CODE'}
+                        </div>
+                    </div>
+                </div>
+            )
+        }
+
+        case 'quote':
+            return (
+                <div style={wrapper}>
+                    <div
+                        style={{
+                            borderLeft: `4px solid ${block.accentColor ?? settings.linkColor}`,
+                            padding: '4px 0 4px 18px',
+                            fontSize: block.fontSize ?? 18,
+                            lineHeight: 1.5,
+                            fontStyle: 'italic',
+                            color: block.color ?? settings.textColor,
+                            fontFamily: settings.fontFamily,
+                        }}
+                    >
+                        <RichText html={block.html} variables={variables} placeholder="Quote" onChange={(html) => onChange({ html })} />
+                        {block.citation && <div style={{ marginTop: 10, fontSize: 14, fontStyle: 'normal', opacity: 0.75 }}>— {block.citation}</div>}
+                    </div>
+                </div>
+            )
+
+        case 'signature':
+            return (
+                <div
+                    style={{
+                        ...wrapper,
+                        display: 'flex',
+                        justifyContent: block.align === 'center' ? 'center' : 'flex-start',
+                        fontFamily: settings.fontFamily,
+                        color: settings.textColor,
+                    }}
+                >
+                    <div style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
+                        {block.imageUrl && (
+                            <img src={block.imageUrl} alt={block.name} width={56} height={56} draggable={false} style={{ borderRadius: 28, objectFit: 'cover' }} />
+                        )}
+                        <div>
+                            <div style={{ fontSize: 16, fontWeight: 700 }}>{block.name || 'Name'}</div>
+                            {block.title && <div style={{ fontSize: 14, opacity: 0.75 }}>{block.title}</div>}
+                        </div>
+                    </div>
+                </div>
+            )
+
+        case 'progress': {
+            const h = block.height ?? 8
+            return (
+                <div style={{ ...wrapper, fontFamily: settings.fontFamily, color: settings.textColor }}>
+                    {block.label && <div style={{ fontSize: 13, marginBottom: 6 }}>{block.label}</div>}
+                    <div style={{ height: h, borderRadius: h, background: block.trackColor ?? '#e4e4e7', overflow: 'hidden' }}>
+                        <div style={{ width: `${block.value}%`, height: '100%', background: block.color ?? settings.linkColor }} />
+                    </div>
+                </div>
+            )
+        }
     }
 }

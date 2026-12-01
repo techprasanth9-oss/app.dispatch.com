@@ -119,6 +119,60 @@ export interface HtmlBlock extends BlockBase {
     html: string
 }
 
+export interface TableBlock extends BlockBase {
+    type: 'table'
+    /** Cells are rich text (bold, links, merge tags). */
+    rows: string[][]
+    headerRow?: boolean
+    striped?: boolean
+    bordered?: boolean
+    columnAlign?: Align[]
+    fontSize?: number
+    cellPadding?: number
+    borderColor?: string
+    headerBackgroundColor?: string
+    headerTextColor?: string
+    stripeColor?: string
+    textColor?: string
+}
+
+export interface CouponBlock extends BlockBase {
+    type: 'coupon'
+    code: string
+    label?: string
+    align?: Align
+    backgroundColor?: string
+    borderColor?: string
+    textColor?: string
+    fontSize?: number
+}
+
+export interface QuoteBlock extends BlockBase {
+    type: 'quote'
+    html: string
+    citation?: string
+    accentColor?: string
+    color?: string
+    fontSize?: number
+}
+
+export interface SignatureBlock extends BlockBase {
+    type: 'signature'
+    imageUrl?: string
+    name: string
+    title?: string
+    align?: 'left' | 'center'
+}
+
+export interface ProgressBlock extends BlockBase {
+    type: 'progress'
+    value: number
+    label?: string
+    color?: string
+    trackColor?: string
+    height?: number
+}
+
 export type Block =
     | TextBlock
     | HeadingBlock
@@ -131,6 +185,11 @@ export type Block =
     | MenuBlock
     | VideoBlock
     | HtmlBlock
+    | TableBlock
+    | CouponBlock
+    | QuoteBlock
+    | SignatureBlock
+    | ProgressBlock
 
 export type BlockType = Block['type']
 
@@ -254,6 +313,27 @@ export function createBlock(type: BlockType): Block {
             }
         case 'html':
             return { id, type, html: '<p style="margin:0;">Custom HTML</p>' }
+        case 'table':
+            return {
+                id,
+                type,
+                headerRow: true,
+                striped: true,
+                columnAlign: ['left', 'center', 'right'],
+                rows: [
+                    ['Item', 'Qty', 'Price'],
+                    ['Product name', '1', '$49.00'],
+                    ['Another product', '2', '$30.00'],
+                ],
+            }
+        case 'coupon':
+            return { id, type, code: 'SAVE20', label: 'Use this code at checkout', align: 'center' }
+        case 'quote':
+            return { id, type, html: 'This is the best decision our team made all year.', citation: 'Jordan Lee, Head of Ops' }
+        case 'signature':
+            return { id, type, name: 'Alex Morgan', title: 'Founder, Acme', imageUrl: 'https://placehold.co/112x112/e4e4e7/71717a/png?text=AM' }
+        case 'progress':
+            return { id, type, value: 60, label: 'Profile 60% complete' }
     }
 }
 
@@ -269,6 +349,9 @@ export const LAYOUT_PRESETS: Record<string, { label: string; widths: number[] }>
     '2-1': { label: '2 : 1', widths: [67, 33] },
     '1-1-1': { label: '3 columns', widths: [33.33, 33.33, 33.34] },
     '1-1-1-1': { label: '4 columns', widths: [25, 25, 25, 25] },
+    '1-3': { label: '1 : 3', widths: [25, 75] },
+    '3-1': { label: '3 : 1', widths: [75, 25] },
+    '1-2-1': { label: '1 : 2 : 1', widths: [25, 50, 25] },
 }
 
 export function createSection(preset: keyof typeof LAYOUT_PRESETS | string = '1', blocks: Block[] = []): Section {
@@ -388,6 +471,11 @@ export const BLOCK_LABELS: Record<BlockType, string> = {
     menu: 'Menu',
     video: 'Video',
     html: 'HTML',
+    table: 'Table',
+    coupon: 'Coupon',
+    quote: 'Quote',
+    signature: 'Signature',
+    progress: 'Progress',
 }
 
 /** Strip tags for layer names and plain-text checks. */

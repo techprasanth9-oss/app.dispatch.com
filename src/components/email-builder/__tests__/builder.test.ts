@@ -114,6 +114,43 @@ describe('pre-send checks', () => {
     })
 })
 
+describe('new blocks', () => {
+    it('creates every block type with sensible defaults', () => {
+        for (const type of ['table', 'coupon', 'quote', 'signature', 'progress'] as const) {
+            expect(createBlock(type).type).toBe(type)
+        }
+        const table = createBlock('table')
+        expect(table.type === 'table' && table.rows.every((r) => r.length === 3)).toBe(true)
+    })
+
+    it('flags an empty coupon and an empty table', () => {
+        const doc = createDocument()
+        doc.sections.push(
+            createSection('1', [
+                { ...createBlock('coupon'), code: '' } as any,
+                { ...createBlock('table'), rows: [['', ''], ['', '']] } as any,
+            ]),
+        )
+        const messages = runChecks(doc).map((c) => c.message)
+        expect(messages).toContain('Coupon has no code.')
+        expect(messages).toContain('Table is empty.')
+    })
+
+    it('edits a single table cell without touching others', () => {
+        const { result } = renderHook(() => useEmailEditor())
+        const section = createSection('1')
+        const table = createBlock('table')
+        act(() => result.current.insertSection(section))
+        act(() => result.current.insertBlock(table, section.columns[0].id))
+        const rows = (table as any).rows.map((r: string[]) => [...r])
+        rows[1][2] = '$99.00'
+        act(() => result.current.updateBlock(table.id, { rows } as any))
+        const stored = findBlock(result.current.doc, table.id)!.block as any
+        expect(stored.rows[1][2]).toBe('$99.00')
+        expect(stored.rows[0]).toEqual(['Item', 'Qty', 'Price'])
+    })
+})
+
 describe('sanitizeRichText', () => {
     it('keeps formatting and merge-tag links, drops scripts and handlers', () => {
         const out = sanitizeRichText('<b>Hi</b><img src=x onerror=alert(1)><a href="{{unsubscribe_url}}">u</a><a href="javascript:alert(1)">x</a>')

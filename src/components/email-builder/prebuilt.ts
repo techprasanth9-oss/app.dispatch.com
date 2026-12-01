@@ -138,6 +138,231 @@ export const PREBUILT_SECTIONS: Record<string, { label: string; description: str
             ],
         }),
     },
+    receipt: {
+        label: 'Order receipt',
+        description: 'Line items, totals and order link',
+        create: (brand) => ({
+            id: uid(),
+            padding: spacing(32),
+            stackOnMobile: true,
+            columns: [
+                createColumn([
+                    { id: uid(), type: 'heading', level: 2, html: 'Thanks for your order, {{first_name|there}}' },
+                    { id: uid(), type: 'text', html: 'Order <b>#{{order_number}}</b> · Placed {{order_date}}', fontSize: 14, color: '#71717a' },
+                    {
+                        id: uid(),
+                        type: 'table',
+                        headerRow: true,
+                        columnAlign: ['left', 'center', 'right'],
+                        rows: [
+                            ['Item', 'Qty', 'Price'],
+                            ['Product name', '1', '$49.00'],
+                            ['Another product', '2', '$30.00'],
+                        ],
+                        padding: spacing(12, 0),
+                    },
+                    {
+                        id: uid(),
+                        type: 'table',
+                        columnAlign: ['left', 'right'],
+                        cellPadding: 6,
+                        borderColor: '#ffffff',
+                        rows: [
+                            ['Subtotal', '$79.00'],
+                            ['Shipping', '$5.00'],
+                            ['<b>Total</b>', '<b>$84.00</b>'],
+                        ],
+                        padding: spacing(0),
+                    },
+                    { id: uid(), type: 'button', text: 'View your order', href: '{{order_url}}', align: 'center', borderRadius: brand?.buttonRadius ?? 6, padding: { top: 24, right: 0, bottom: 0, left: 0 } },
+                ]),
+            ],
+        }),
+    },
+    pricing: {
+        label: 'Pricing plans',
+        description: 'Three plans with prices and CTAs',
+        create: (brand) => ({
+            id: uid(),
+            padding: spacing(32, 16),
+            stackOnMobile: true,
+            columns: [
+                ['Starter', '$9', 'For individuals'],
+                ['Pro', '$29', 'For growing teams'],
+                ['Business', '$79', 'For larger companies'],
+            ].map(([name, price, who], i) => ({
+                ...createColumn(
+                    [
+                        { id: uid(), type: 'heading', level: 3, html: name, align: 'center' },
+                        { id: uid(), type: 'heading', level: 1, html: `${price}<span style="font-size:14px;font-weight:400;">/mo</span>`, align: 'center', padding: spacing(4, 0) },
+                        { id: uid(), type: 'text', html: who, align: 'center', fontSize: 14, color: '#71717a' },
+                        { id: uid(), type: 'button', text: 'Choose plan', href: 'https://', align: 'center', fontSize: 14, borderRadius: brand?.buttonRadius ?? 6, padding: spacing(12, 0) },
+                    ],
+                    i === 2 ? 33.34 : 33.33,
+                ),
+                padding: spacing(16, 8),
+                ...(i === 1 ? { backgroundColor: '#f4f4f5' } : {}),
+            })),
+        }),
+    },
+    event: {
+        label: 'Event invite',
+        description: 'Date, time, location and RSVP',
+        create: (brand) => ({
+            id: uid(),
+            padding: spacing(32),
+            stackOnMobile: true,
+            columns: [
+                createColumn([
+                    { id: uid(), type: 'text', html: '<b>YOU’RE INVITED</b>', align: 'center', fontSize: 12, color: '#71717a' },
+                    { id: uid(), type: 'heading', level: 1, html: 'Live product walkthrough', align: 'center' },
+                    {
+                        id: uid(),
+                        type: 'table',
+                        bordered: true,
+                        columnAlign: ['left', 'left'],
+                        rows: [
+                            ['<b>Date</b>', 'Thursday, March 12'],
+                            ['<b>Time</b>', '5:00 PM GMT (45 minutes)'],
+                            ['<b>Where</b>', 'Online — link sent after you register'],
+                        ],
+                        padding: spacing(16, 0),
+                    },
+                    { id: uid(), type: 'button', text: 'Save my seat', href: 'https://', align: 'center', borderRadius: brand?.buttonRadius ?? 6, padding: spacing(8, 0) },
+                ]),
+            ],
+        }),
+    },
+    promo: {
+        label: 'Promo code',
+        description: 'Offer headline with a coupon',
+        create: (brand) => ({
+            id: uid(),
+            padding: spacing(40, 32),
+            backgroundColor: '#fef3c7',
+            stackOnMobile: true,
+            columns: [
+                createColumn([
+                    { id: uid(), type: 'heading', level: 1, html: '20% off everything', align: 'center' },
+                    { id: uid(), type: 'text', html: 'This weekend only. Treat yourself, {{first_name|friend}}.', align: 'center' },
+                    { id: uid(), type: 'coupon', code: 'WEEKEND20', label: 'Use code at checkout', align: 'center', backgroundColor: '#ffffff', padding: spacing(16, 0) },
+                    { id: uid(), type: 'button', text: 'Shop the sale', href: 'https://', align: 'center', borderRadius: brand?.buttonRadius ?? 6 },
+                    { id: uid(), type: 'text', html: 'Ends Sunday at midnight. Cannot be combined with other offers.', align: 'center', fontSize: 12, color: '#71717a', padding: { top: 16, right: 0, bottom: 0, left: 0 } },
+                ]),
+            ],
+        }),
+    },
+    stats: {
+        label: 'Stats',
+        description: 'Three headline numbers',
+        create: () => ({
+            id: uid(),
+            padding: spacing(32, 16),
+            stackOnMobile: true,
+            columns: [
+                ['12k+', 'Customers'],
+                ['99.9%', 'Uptime'],
+                ['4.9/5', 'Average rating'],
+            ].map(([n, label], i) =>
+                createColumn(
+                    [
+                        { id: uid(), type: 'heading', level: 1, html: n, align: 'center', fontSize: 36, padding: spacing(0) },
+                        { id: uid(), type: 'text', html: label, align: 'center', fontSize: 14, color: '#71717a', padding: spacing(4, 0) },
+                    ],
+                    i === 2 ? 33.34 : 33.33,
+                ),
+            ),
+        }),
+    },
+    steps: {
+        label: 'Onboarding steps',
+        description: 'Progress bar and next steps',
+        create: (brand) => ({
+            id: uid(),
+            padding: spacing(32),
+            stackOnMobile: true,
+            columns: [
+                createColumn([
+                    { id: uid(), type: 'heading', level: 2, html: 'You’re almost set up' },
+                    { id: uid(), type: 'progress', value: 40, label: '2 of 5 steps done', padding: spacing(8, 0) },
+                    { id: uid(), type: 'list', ordered: true, items: ['<s>Create your account</s>', '<s>Verify your email</s>', '<b>Invite your team</b>', 'Connect your tools', 'Send your first campaign'] },
+                    { id: uid(), type: 'button', text: 'Continue setup', href: 'https://', align: 'left', borderRadius: brand?.buttonRadius ?? 6 },
+                ]),
+            ],
+        }),
+    },
+    articles: {
+        label: 'Article list',
+        description: 'Newsletter stories with thumbnails',
+        create: () => ({
+            id: uid(),
+            padding: spacing(24),
+            stackOnMobile: true,
+            columns: [
+                createColumn(
+                    [1, 2].flatMap((n) => [
+                        { id: uid(), type: 'image' as const, src: img(400, 260, `Story ${n}`), alt: '', borderRadius: 6, padding: spacing(8, 0) },
+                    ]),
+                    33,
+                ),
+                createColumn(
+                    [1, 2].flatMap((n) => [
+                        { id: uid(), type: 'heading' as const, level: 3 as const, html: `<a href="https://">Story headline ${n}</a>`, padding: { top: 8, right: 0, bottom: 4, left: 0 } },
+                        { id: uid(), type: 'text' as const, html: 'A one-line summary that makes people want to click through.', fontSize: 14, padding: { top: 0, right: 0, bottom: n === 1 ? 52 : 8, left: 0 } },
+                    ]),
+                    67,
+                ),
+            ],
+        }),
+    },
+    note: {
+        label: 'Personal note',
+        description: 'Letter from the founder with signature',
+        create: (brand) => ({
+            id: uid(),
+            padding: spacing(32),
+            stackOnMobile: true,
+            columns: [
+                createColumn([
+                    { id: uid(), type: 'text', html: 'Hi {{first_name|there}},' },
+                    { id: uid(), type: 'text', html: 'I wanted to personally thank you for joining. We built this because we were tired of tools that get in the way. If anything feels off, just hit reply. I read every message.' },
+                    { id: uid(), type: 'signature', name: brand?.companyName ? `The ${brand.companyName} team` : 'Alex Morgan', title: brand?.companyName ? undefined : 'Founder, Acme', imageUrl: brand?.logoUrl || img(112, 112, 'AM'), padding: { top: 16, right: 0, bottom: 0, left: 0 } },
+                ]),
+            ],
+        }),
+    },
+    app: {
+        label: 'App download',
+        description: 'Pitch with App Store and Google Play buttons',
+        create: (brand) => ({
+            id: uid(),
+            padding: spacing(32, 24),
+            backgroundColor: '#f4f4f5',
+            stackOnMobile: true,
+            columns: [
+                {
+                    ...createColumn(
+                        [
+                            { id: uid(), type: 'heading', level: 2, html: 'Take it with you' },
+                            { id: uid(), type: 'text', html: 'Get the app for iPhone and Android.', padding: spacing(0) },
+                        ],
+                        60,
+                    ),
+                    verticalAlign: 'middle',
+                },
+                {
+                    ...createColumn(
+                        [
+                            { id: uid(), type: 'button', text: 'Download on the App Store', href: 'https://apps.apple.com/', fullWidth: true, backgroundColor: '#000000', fontSize: 14, borderRadius: brand?.buttonRadius ?? 6, padding: spacing(4, 0) },
+                            { id: uid(), type: 'button', text: 'Get it on Google Play', href: 'https://play.google.com/', fullWidth: true, backgroundColor: '#000000', fontSize: 14, borderRadius: brand?.buttonRadius ?? 6, padding: spacing(4, 0) },
+                        ],
+                        40,
+                    ),
+                    verticalAlign: 'middle',
+                },
+            ],
+        }),
+    },
     footer: {
         label: 'Footer',
         description: 'Social links, address and unsubscribe',

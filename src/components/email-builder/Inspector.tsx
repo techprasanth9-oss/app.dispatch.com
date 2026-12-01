@@ -16,6 +16,8 @@ import {
     type ImageBlock,
     type Section,
     type SocialNetwork,
+    type TableBlock,
+    type Align,
 } from './document'
 import {
     AlignField,
@@ -618,6 +620,93 @@ function BlockContent({ block, set }: { block: Block; set: SetBlock }) {
                 </Group>
             )
 
+        case 'table':
+            return <TableFields block={block} set={set} />
+
+        case 'coupon':
+            return (
+                <Group title="Coupon">
+                    <Field label="Code">
+                        <TextField value={block.code} onChange={(code) => set({ code: code.toUpperCase() }, 'code')} placeholder="SAVE20" />
+                    </Field>
+                    <Field label="Label (optional)">
+                        <TextField value={block.label ?? ''} onChange={(label) => set({ label: label || undefined }, 'label')} placeholder="Use this code at checkout" />
+                    </Field>
+                    <Field label="Alignment">
+                        <AlignField value={block.align ?? 'center'} onChange={(align) => set({ align })} />
+                    </Field>
+                    <Field label="Code size">
+                        <NumberField value={block.fontSize ?? 24} min={10} max={48} unit="px" onChange={(v) => set({ fontSize: v }, 'fs')} />
+                    </Field>
+                    <Field label="Border colour">
+                        <ColorField value={block.borderColor} allowClear onChange={(borderColor) => set({ borderColor }, 'bc')} />
+                    </Field>
+                    <Field label="Background">
+                        <ColorField value={block.backgroundColor} allowClear onChange={(backgroundColor) => set({ backgroundColor }, 'bg')} />
+                    </Field>
+                    <Field label="Text colour">
+                        <ColorField value={block.textColor} allowClear onChange={(textColor) => set({ textColor }, 'tc')} />
+                    </Field>
+                </Group>
+            )
+
+        case 'quote':
+            return (
+                <Group title="Quote">
+                    <Field label="Attribution" hint="Edit the quote itself on the canvas.">
+                        <TextField value={block.citation ?? ''} onChange={(citation) => set({ citation: citation || undefined }, 'cite')} placeholder="Name, Role at Company" />
+                    </Field>
+                    <Field label="Font size">
+                        <NumberField value={block.fontSize ?? 18} min={10} max={40} unit="px" onChange={(v) => set({ fontSize: v }, 'fs')} />
+                    </Field>
+                    <Field label="Accent colour">
+                        <ColorField value={block.accentColor} allowClear onChange={(accentColor) => set({ accentColor }, 'ac')} />
+                    </Field>
+                    <Field label="Text colour">
+                        <ColorField value={block.color} allowClear onChange={(color) => set({ color }, 'color')} />
+                    </Field>
+                </Group>
+            )
+
+        case 'signature':
+            return (
+                <Group title="Signature">
+                    <Field label="Name">
+                        <TextField value={block.name} onChange={(name) => set({ name }, 'name')} />
+                    </Field>
+                    <Field label="Title">
+                        <TextField value={block.title ?? ''} onChange={(title) => set({ title: title || undefined }, 'title')} placeholder="Founder, Acme" />
+                    </Field>
+                    <Field label="Photo URL" hint="Square images work best; shown as a circle.">
+                        <TextField value={block.imageUrl ?? ''} onChange={(imageUrl) => set({ imageUrl: imageUrl || undefined }, 'img')} placeholder="https://…" />
+                    </Field>
+                    <Field label="Alignment">
+                        <Segmented value={block.align ?? 'left'} onChange={(align) => set({ align })} options={[{ value: 'left', label: 'Left' }, { value: 'center', label: 'Center' }]} />
+                    </Field>
+                </Group>
+            )
+
+        case 'progress':
+            return (
+                <Group title="Progress bar">
+                    <Field label="Value">
+                        <NumberField value={block.value} min={0} max={100} unit="%" onChange={(value) => set({ value }, 'v')} />
+                    </Field>
+                    <Field label="Label (optional)">
+                        <TextField value={block.label ?? ''} onChange={(label) => set({ label: label || undefined }, 'label')} placeholder="Step 2 of 5" />
+                    </Field>
+                    <Field label="Height">
+                        <NumberField value={block.height ?? 8} min={2} max={40} unit="px" onChange={(height) => set({ height }, 'h')} />
+                    </Field>
+                    <Field label="Bar colour">
+                        <ColorField value={block.color} allowClear onChange={(color) => set({ color }, 'color')} />
+                    </Field>
+                    <Field label="Track colour">
+                        <ColorField value={block.trackColor} allowClear onChange={(trackColor) => set({ trackColor }, 'track')} />
+                    </Field>
+                </Group>
+            )
+
         case 'html':
             return (
                 <Group title="Custom HTML">
@@ -627,6 +716,96 @@ function BlockContent({ block, set }: { block: Block; set: SetBlock }) {
                 </Group>
             )
     }
+}
+
+function TableFields({ block, set }: { block: TableBlock; set: SetBlock }) {
+    const cols = Math.max(...block.rows.map((r) => r.length))
+    const small = 'flex-1 h-8 inline-flex items-center justify-center gap-1 rounded-md border border-line text-[12px] text-ink hover:border-line-strong disabled:opacity-40'
+
+    const addRow = () => set({ rows: [...block.rows, Array(cols).fill('')] })
+    const removeRow = () => set({ rows: block.rows.slice(0, -1) })
+    const addColumn = () =>
+        set({
+            rows: block.rows.map((r) => [...r, '']),
+            columnAlign: [...(block.columnAlign ?? []), 'left'],
+        })
+    const removeColumn = () =>
+        set({
+            rows: block.rows.map((r) => r.slice(0, -1)),
+            columnAlign: block.columnAlign?.slice(0, cols - 1),
+        })
+    const setAlign = (i: number, a: Align) => {
+        const columnAlign = Array.from({ length: cols }, (_, j) => block.columnAlign?.[j] ?? 'left')
+        columnAlign[i] = a
+        set({ columnAlign })
+    }
+
+    return (
+        <Group title="Table">
+            <Field label={`Size: ${block.rows.length} rows × ${cols} columns`} hint="Click a cell on the canvas to edit it. Cells support bold, links and merge tags.">
+                <div className="space-y-1.5">
+                    <div className="flex gap-1.5">
+                        <button type="button" className={small} onClick={addRow} disabled={block.rows.length >= 60}>
+                            <Plus className="w-3.5 h-3.5" /> Row
+                        </button>
+                        <button type="button" className={small} onClick={removeRow} disabled={block.rows.length <= 1}>
+                            Remove row
+                        </button>
+                    </div>
+                    <div className="flex gap-1.5">
+                        <button type="button" className={small} onClick={addColumn} disabled={cols >= 8}>
+                            <Plus className="w-3.5 h-3.5" /> Column
+                        </button>
+                        <button type="button" className={small} onClick={removeColumn} disabled={cols <= 1}>
+                            Remove column
+                        </button>
+                    </div>
+                </div>
+            </Field>
+            <Toggle checked={!!block.headerRow} onChange={(headerRow) => set({ headerRow })} label="Header row" />
+            <Toggle checked={!!block.striped} onChange={(striped) => set({ striped })} label="Striped rows" />
+            <Toggle checked={!!block.bordered} onChange={(bordered) => set({ bordered })} label="Cell borders" />
+            <Field label="Column alignment">
+                <div className="space-y-1.5">
+                    {Array.from({ length: cols }, (_, i) => (
+                        <div key={i} className="flex items-center gap-2">
+                            <span className="w-14 text-[11.5px] text-ink-muted">Col {i + 1}</span>
+                            <div className="flex-1">
+                                <AlignField value={block.columnAlign?.[i] ?? 'left'} onChange={(a) => setAlign(i, a)} />
+                            </div>
+                        </div>
+                    ))}
+                </div>
+            </Field>
+            <Field label="Font size">
+                <NumberField value={block.fontSize ?? 14} min={8} max={32} unit="px" onChange={(v) => set({ fontSize: v }, 'fs')} />
+            </Field>
+            <Field label="Cell padding">
+                <NumberField value={block.cellPadding ?? 10} min={0} max={40} unit="px" onChange={(v) => set({ cellPadding: v }, 'cp')} />
+            </Field>
+            <Field label="Border colour">
+                <ColorField value={block.borderColor} allowClear onChange={(borderColor) => set({ borderColor }, 'bc')} />
+            </Field>
+            {block.headerRow && (
+                <>
+                    <Field label="Header background">
+                        <ColorField value={block.headerBackgroundColor} allowClear onChange={(headerBackgroundColor) => set({ headerBackgroundColor }, 'hbg')} />
+                    </Field>
+                    <Field label="Header text colour">
+                        <ColorField value={block.headerTextColor} allowClear onChange={(headerTextColor) => set({ headerTextColor }, 'htc')} />
+                    </Field>
+                </>
+            )}
+            {block.striped && (
+                <Field label="Stripe colour">
+                    <ColorField value={block.stripeColor} allowClear onChange={(stripeColor) => set({ stripeColor }, 'sc')} />
+                </Field>
+            )}
+            <Field label="Text colour">
+                <ColorField value={block.textColor} allowClear onChange={(textColor) => set({ textColor }, 'tc')} />
+            </Field>
+        </Group>
+    )
 }
 
 function ButtonFields({ block, set }: { block: ButtonBlock; set: SetBlock }) {

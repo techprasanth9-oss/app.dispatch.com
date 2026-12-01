@@ -136,6 +136,27 @@ export function runChecks(doc: EmailDocument, stats?: RenderStats | null): Check
                                 if (PLACEHOLDER_LINK.test(i.href.trim())) add({ level: 'error', category: 'Links', message: `Menu item “${i.label}” has no link.`, target })
                             })
                             break
+                        case 'table': {
+                            const cells = b.rows.flat()
+                            textChars += cells.map(plainText).join(' ').length
+                            if (cells.every((c) => !plainText(c))) add({ level: 'warning', category: 'Content', message: 'Table is empty.', target })
+                            for (const href of cells.flatMap(linksIn)) {
+                                if (PLACEHOLDER_LINK.test(href)) add({ level: 'error', category: 'Links', message: 'A link in a table cell has no destination.', target })
+                            }
+                            if (!b.headerRow && b.rows.length > 2) add({ level: 'info', category: 'Accessibility', message: 'Data tables are easier to follow with a header row; screen readers announce it with each cell.', target })
+                            break
+                        }
+                        case 'coupon':
+                            if (!b.code.trim()) add({ level: 'error', category: 'Content', message: 'Coupon has no code.', target })
+                            textChars += b.code.length + (b.label?.length ?? 0)
+                            break
+                        case 'quote':
+                            textChars += plainText(b.html).length
+                            break
+                        case 'signature':
+                            if (!b.name.trim()) add({ level: 'warning', category: 'Content', message: 'Signature has no name.', target })
+                            if (b.imageUrl?.includes('placehold.co')) add({ level: 'warning', category: 'Content', message: 'Placeholder photo still in the signature.', target })
+                            break
                         case 'html':
                             if (/unsubscribe/i.test(b.html)) hasUnsubscribe = true
                             textChars += plainText(b.html).length

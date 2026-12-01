@@ -17,6 +17,11 @@ import {
     Shapes,
     Bookmark,
     X,
+    Table2,
+    Ticket,
+    Quote,
+    UserRound,
+    Gauge,
 } from 'lucide-react'
 import type { SavedSection } from '../../services/blockService'
 import { useState, type ReactNode } from 'react'
@@ -46,9 +51,18 @@ const BLOCK_ICONS: Record<BlockType, ReactNode> = {
     social: <Share2 className="w-4 h-4" />,
     menu: <Menu className="w-4 h-4" />,
     html: <Code2 className="w-4 h-4" />,
+    table: <Table2 className="w-4 h-4" />,
+    coupon: <Ticket className="w-4 h-4" />,
+    quote: <Quote className="w-4 h-4" />,
+    signature: <UserRound className="w-4 h-4" />,
+    progress: <Gauge className="w-4 h-4" />,
 }
 
-const BLOCK_ORDER: BlockType[] = ['heading', 'text', 'image', 'button', 'list', 'divider', 'spacer', 'social', 'menu', 'video', 'html']
+const BLOCK_GROUPS: Array<{ label: string; types: BlockType[] }> = [
+    { label: 'Basics', types: ['heading', 'text', 'image', 'button', 'list', 'divider', 'spacer'] },
+    { label: 'Content', types: ['table', 'quote', 'coupon', 'signature', 'progress'] },
+    { label: 'Media & links', types: ['social', 'menu', 'video', 'html'] },
+]
 
 type Tab = 'blocks' | 'sections' | 'layers'
 
@@ -128,13 +142,17 @@ function addBlockSmart(editor: EmailEditor, type: BlockType) {
 function BlocksTab({ editor }: { editor: EmailEditor }) {
     return (
         <>
-            <GroupLabel>Blocks</GroupLabel>
             <p className="text-[11.5px] text-ink-muted mb-3 leading-snug">Drag onto the canvas, or click to add below the selection.</p>
-            <div className="grid grid-cols-2 gap-2 mb-5">
-                {BLOCK_ORDER.map((type) => (
-                    <PaletteTile key={type} id={`new-block:${type}`} icon={BLOCK_ICONS[type]} label={BLOCK_LABELS[type]} onClick={() => addBlockSmart(editor, type)} />
-                ))}
-            </div>
+            {BLOCK_GROUPS.map((group) => (
+                <div key={group.label}>
+                    <GroupLabel>{group.label}</GroupLabel>
+                    <div className="grid grid-cols-2 gap-2 mb-5">
+                        {group.types.map((type) => (
+                            <PaletteTile key={type} id={`new-block:${type}`} icon={BLOCK_ICONS[type]} label={BLOCK_LABELS[type]} onClick={() => addBlockSmart(editor, type)} />
+                        ))}
+                    </div>
+                </div>
+            ))}
 
             <GroupLabel>Layouts</GroupLabel>
             <div className="grid grid-cols-2 gap-2">
@@ -275,6 +293,12 @@ function blockSummary(block: Block): string {
             return block.alt || 'Image'
         case 'list':
             return plainText(block.items[0] ?? '') || 'List'
+        case 'quote':
+            return plainText(block.html) || 'Quote'
+        case 'coupon':
+            return block.code || 'Coupon'
+        case 'signature':
+            return block.name || 'Signature'
         default:
             return BLOCK_LABELS[block.type]
     }
