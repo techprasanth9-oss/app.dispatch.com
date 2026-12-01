@@ -1,0 +1,396 @@
+// ── Mailix email document (v1) ──────────────────────────────────────
+// Mirrors the backend schema in api.mailix.io
+// (src/modules/template/renderer/document.ts). The backend validates and
+// compiles this to MJML → HTML; keep the two in sync.
+
+export type Align = 'left' | 'center' | 'right'
+export type HideOn = 'mobile' | 'desktop' | null
+export type FontWeight = '400' | '500' | '600' | '700' | '800'
+
+export interface Spacing {
+    top: number
+    right: number
+    bottom: number
+    left: number
+}
+
+interface BlockBase {
+    id: string
+    padding?: Spacing
+    hideOn?: HideOn
+}
+
+export interface TextBlock extends BlockBase {
+    type: 'text'
+    html: string
+    align?: Align
+    fontSize?: number
+    lineHeight?: number
+    color?: string
+    fontFamily?: string
+}
+
+export interface HeadingBlock extends BlockBase {
+    type: 'heading'
+    html: string
+    level: 1 | 2 | 3
+    align?: Align
+    fontSize?: number
+    color?: string
+    fontFamily?: string
+    fontWeight?: FontWeight
+}
+
+export interface ListBlock extends BlockBase {
+    type: 'list'
+    items: string[]
+    ordered: boolean
+    fontSize?: number
+    color?: string
+}
+
+export interface ButtonBlock extends BlockBase {
+    type: 'button'
+    text: string
+    href: string
+    align?: Align
+    backgroundColor?: string
+    textColor?: string
+    borderRadius?: number
+    fontSize?: number
+    fontWeight?: FontWeight
+    innerPadding?: Spacing
+    fullWidth?: boolean
+}
+
+export interface ImageBlock extends BlockBase {
+    type: 'image'
+    src: string
+    alt: string
+    href?: string
+    width?: number | null
+    align?: Align
+    borderRadius?: number
+}
+
+export interface DividerBlock extends BlockBase {
+    type: 'divider'
+    color?: string
+    thickness?: number
+    style?: 'solid' | 'dashed' | 'dotted'
+    width?: number
+}
+
+export interface SpacerBlock extends BlockBase {
+    type: 'spacer'
+    height: number
+}
+
+export const SOCIAL_NETWORKS = [
+    'facebook', 'x', 'instagram', 'linkedin', 'youtube', 'pinterest',
+    'github', 'dribbble', 'medium', 'tiktok', 'twitter', 'web',
+] as const
+export type SocialNetwork = (typeof SOCIAL_NETWORKS)[number]
+
+export interface SocialBlock extends BlockBase {
+    type: 'social'
+    align?: Align
+    iconSize?: number
+    links: Array<{ network: SocialNetwork; href: string }>
+}
+
+export interface MenuBlock extends BlockBase {
+    type: 'menu'
+    align?: Align
+    color?: string
+    fontSize?: number
+    items: Array<{ label: string; href: string }>
+}
+
+export interface VideoBlock extends BlockBase {
+    type: 'video'
+    href: string
+    thumbnailUrl: string
+    alt: string
+}
+
+export interface HtmlBlock extends BlockBase {
+    type: 'html'
+    html: string
+}
+
+export type Block =
+    | TextBlock
+    | HeadingBlock
+    | ListBlock
+    | ButtonBlock
+    | ImageBlock
+    | DividerBlock
+    | SpacerBlock
+    | SocialBlock
+    | MenuBlock
+    | VideoBlock
+    | HtmlBlock
+
+export type BlockType = Block['type']
+
+export interface Column {
+    id: string
+    width?: number
+    backgroundColor?: string
+    padding?: Spacing
+    verticalAlign?: 'top' | 'middle' | 'bottom'
+    blocks: Block[]
+}
+
+export interface Section {
+    id: string
+    columns: Column[]
+    backgroundColor?: string
+    backgroundImage?: string
+    padding?: Spacing
+    borderRadius?: number
+    fullWidth?: boolean
+    stackOnMobile?: boolean
+    hideOn?: HideOn
+}
+
+export interface DocumentSettings {
+    width: number
+    backgroundColor: string
+    contentBackgroundColor: string
+    fontFamily: string
+    fontSize: number
+    lineHeight: number
+    textColor: string
+    linkColor: string
+    headingFontFamily?: string
+    headingColor?: string
+    preheader?: string
+    direction?: 'ltr' | 'rtl'
+}
+
+export interface EmailDocument {
+    format: 'mailix'
+    version: 1
+    settings: DocumentSettings
+    sections: Section[]
+}
+
+// ── Factories ────────────────────────────────────────────────────────
+
+export const uid = () => Math.random().toString(36).slice(2, 10)
+
+export const spacing = (v: number, h = v): Spacing => ({ top: v, right: h, bottom: v, left: h })
+
+export const DEFAULT_SETTINGS: DocumentSettings = {
+    width: 600,
+    backgroundColor: '#f4f4f5',
+    contentBackgroundColor: '#ffffff',
+    fontFamily: 'Helvetica, Arial, sans-serif',
+    fontSize: 16,
+    lineHeight: 1.6,
+    textColor: '#27272a',
+    linkColor: '#4f46e5',
+    headingColor: '#18181b',
+    preheader: '',
+}
+
+export function createDocument(): EmailDocument {
+    return { format: 'mailix', version: 1, settings: { ...DEFAULT_SETTINGS }, sections: [] }
+}
+
+const PLACEHOLDER_IMAGE = 'https://placehold.co/1200x600/e4e4e7/71717a/png?text=Your+image'
+
+export function createBlock(type: BlockType): Block {
+    const id = uid()
+    switch (type) {
+        case 'text':
+            return { id, type, html: 'Write something people will want to read. Use <b>bold</b>, <i>italics</i> and {{first_name|there}} merge tags.' }
+        case 'heading':
+            return { id, type, html: 'A headline worth opening', level: 1 }
+        case 'list':
+            return { id, type, ordered: false, items: ['First point', 'Second point', 'Third point'] }
+        case 'button':
+            return { id, type, text: 'Get started', href: 'https://', align: 'center', borderRadius: 6 }
+        case 'image':
+            return { id, type, src: PLACEHOLDER_IMAGE, alt: '', align: 'center', width: null }
+        case 'divider':
+            return { id, type, color: '#e4e4e7', thickness: 1, style: 'solid', width: 100 }
+        case 'spacer':
+            return { id, type, height: 24 }
+        case 'social':
+            return {
+                id,
+                type,
+                align: 'center',
+                iconSize: 28,
+                links: [
+                    { network: 'facebook', href: 'https://facebook.com/' },
+                    { network: 'x', href: 'https://x.com/' },
+                    { network: 'instagram', href: 'https://instagram.com/' },
+                    { network: 'linkedin', href: 'https://linkedin.com/' },
+                ],
+            }
+        case 'menu':
+            return {
+                id,
+                type,
+                align: 'center',
+                fontSize: 14,
+                items: [
+                    { label: 'Shop', href: 'https://' },
+                    { label: 'Blog', href: 'https://' },
+                    { label: 'Contact', href: 'https://' },
+                ],
+            }
+        case 'video':
+            return {
+                id,
+                type,
+                href: 'https://youtube.com/',
+                thumbnailUrl: 'https://placehold.co/1200x675/18181b/fafafa/png?text=%E2%96%B6+Watch+video',
+                alt: 'Watch the video',
+            }
+        case 'html':
+            return { id, type, html: '<p style="margin:0;">Custom HTML</p>' }
+    }
+}
+
+export function createColumn(blocks: Block[] = [], width?: number): Column {
+    return { id: uid(), blocks, ...(width ? { width } : {}) }
+}
+
+/** Column width presets (percent) offered in the Layouts palette. */
+export const LAYOUT_PRESETS: Record<string, { label: string; widths: number[] }> = {
+    '1': { label: '1 column', widths: [100] },
+    '1-1': { label: '2 columns', widths: [50, 50] },
+    '1-2': { label: '1 : 2', widths: [33, 67] },
+    '2-1': { label: '2 : 1', widths: [67, 33] },
+    '1-1-1': { label: '3 columns', widths: [33.33, 33.33, 33.34] },
+    '1-1-1-1': { label: '4 columns', widths: [25, 25, 25, 25] },
+}
+
+export function createSection(preset: keyof typeof LAYOUT_PRESETS | string = '1', blocks: Block[] = []): Section {
+    const widths = LAYOUT_PRESETS[preset]?.widths ?? [100]
+    return {
+        id: uid(),
+        padding: spacing(16, 24),
+        stackOnMobile: true,
+        columns: widths.map((w, i) => createColumn(i === 0 ? blocks : [], widths.length > 1 ? w : undefined)),
+    }
+}
+
+/** Deep clone with fresh ids — used by duplicate and paste. */
+export function cloneWithNewIds<T extends Block | Column | Section>(node: T): T {
+    const copy = structuredClone(node) as T & { columns?: Column[]; blocks?: Block[] }
+    copy.id = uid()
+    if (copy.columns) copy.columns = copy.columns.map((c) => cloneWithNewIds(c))
+    if (copy.blocks) copy.blocks = copy.blocks.map((b) => cloneWithNewIds(b))
+    return copy
+}
+
+// ── Legacy Editor.js → document (mirrors the backend converter) ─────
+
+export function isMailixDocument(data: unknown): data is EmailDocument {
+    return typeof data === 'object' && data !== null && (data as { format?: string }).format === 'mailix'
+}
+
+export function fromEditorJs(data: { blocks?: Array<{ type: string; data: any }> } | null | undefined): EmailDocument {
+    const blocks: Block[] = []
+    for (const b of data?.blocks ?? []) {
+        const d = b.data ?? {}
+        const id = uid()
+        switch (b.type) {
+            case 'header':
+                blocks.push({ id, type: 'heading', html: String(d.text ?? ''), level: Math.min(3, Math.max(1, Number(d.level) || 2)) as 1 | 2 | 3 })
+                break
+            case 'paragraph':
+                blocks.push({ id, type: 'text', html: String(d.text ?? '') })
+                break
+            case 'list':
+                blocks.push({
+                    id,
+                    type: 'list',
+                    ordered: d.style === 'ordered',
+                    items: (d.items ?? []).map((i: any) => (typeof i === 'string' ? i : String(i?.content ?? ''))),
+                })
+                break
+            case 'image':
+                blocks.push({ id, type: 'image', src: String(d.file?.url ?? d.url ?? ''), alt: String(d.caption ?? '') })
+                break
+            case 'button':
+                blocks.push({ id, type: 'button', text: String(d.text ?? 'Click here'), href: String(d.url ?? '#') })
+                break
+            case 'delimiter':
+                blocks.push({ id, type: 'divider' })
+                break
+            case 'raw':
+                blocks.push({ id, type: 'html', html: String(d.html ?? '') })
+                break
+            case 'quote':
+                blocks.push({ id, type: 'text', html: `<i>${d.text ?? ''}</i>${d.caption ? `<br>— ${d.caption}` : ''}` })
+                break
+        }
+    }
+    const doc = createDocument()
+    if (blocks.length) {
+        doc.sections.push({ ...createSection('1', blocks), padding: spacing(32) })
+    }
+    return doc
+}
+
+/** Accept whatever is stored on a template and return an editable document. */
+export function toDocument(editorData: unknown): EmailDocument {
+    if (isMailixDocument(editorData)) {
+        return { ...editorData, settings: { ...DEFAULT_SETTINGS, ...editorData.settings } }
+    }
+    return fromEditorJs(editorData as any)
+}
+
+// ── Lookup helpers ───────────────────────────────────────────────────
+
+export interface BlockLocation {
+    sectionIndex: number
+    columnIndex: number
+    blockIndex: number
+    block: Block
+}
+
+export function findBlock(doc: EmailDocument, blockId: string): BlockLocation | null {
+    for (let s = 0; s < doc.sections.length; s++) {
+        const cols = doc.sections[s].columns
+        for (let c = 0; c < cols.length; c++) {
+            const b = cols[c].blocks.findIndex((x) => x.id === blockId)
+            if (b !== -1) return { sectionIndex: s, columnIndex: c, blockIndex: b, block: cols[c].blocks[b] }
+        }
+    }
+    return null
+}
+
+export function findColumn(doc: EmailDocument, columnId: string) {
+    for (let s = 0; s < doc.sections.length; s++) {
+        const c = doc.sections[s].columns.findIndex((x) => x.id === columnId)
+        if (c !== -1) return { sectionIndex: s, columnIndex: c, column: doc.sections[s].columns[c] }
+    }
+    return null
+}
+
+export const BLOCK_LABELS: Record<BlockType, string> = {
+    text: 'Text',
+    heading: 'Heading',
+    list: 'List',
+    button: 'Button',
+    image: 'Image',
+    divider: 'Divider',
+    spacer: 'Spacer',
+    social: 'Social',
+    menu: 'Menu',
+    video: 'Video',
+    html: 'HTML',
+}
+
+/** Strip tags for layer names and plain-text checks. */
+export function plainText(html: string): string {
+    return html.replace(/<[^>]+>/g, '').replace(/&nbsp;/g, ' ').replace(/\s+/g, ' ').trim()
+}

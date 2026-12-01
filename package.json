@@ -33,6 +33,7 @@
     "@tanstack/react-start": "^1.132.0",
     "@tanstack/router-plugin": "^1.132.0",
     "bcryptjs": "^2.4.3",
+    "dompurify": "^3.5.0",
     "editorjs-html": "^4.0.5",
     "editorjs-indent-tune": "^1.4.0",
     "editorjs-layout": "^1.2.5",

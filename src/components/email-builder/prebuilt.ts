@@ -1,0 +1,172 @@
+import { createColumn, spacing, uid, type Section } from './document'
+
+// Ready-made sections for the "Sections" palette. Each factory returns a
+// fresh section with new ids so the same preset can be dropped repeatedly.
+
+const img = (w: number, h: number, text: string, bg = 'e4e4e7', fg = '71717a') =>
+    `https://placehold.co/${w}x${h}/${bg}/${fg}/png?text=${encodeURIComponent(text)}`
+
+export const PREBUILT_SECTIONS: Record<string, { label: string; description: string; create: () => Section }> = {
+    header: {
+        label: 'Header',
+        description: 'Logo and navigation',
+        create: () => ({
+            id: uid(),
+            padding: spacing(20, 24),
+            stackOnMobile: true,
+            columns: [
+                createColumn([{ id: uid(), type: 'image', src: img(240, 64, 'LOGO'), alt: 'Company logo', width: 120, align: 'left', padding: spacing(0) }], 40),
+                {
+                    ...createColumn([{ id: uid(), type: 'menu', align: 'right', fontSize: 14, items: [{ label: 'Shop', href: 'https://' }, { label: 'About', href: 'https://' }, { label: 'Contact', href: 'https://' }], padding: spacing(8, 0) }], 60),
+                    verticalAlign: 'middle',
+                },
+            ],
+        }),
+    },
+    hero: {
+        label: 'Hero',
+        description: 'Image, headline, copy and CTA',
+        create: () => ({
+            id: uid(),
+            padding: spacing(0, 0),
+            stackOnMobile: true,
+            columns: [
+                createColumn([
+                    { id: uid(), type: 'image', src: img(1200, 600, 'Hero image'), alt: 'Hero image', padding: spacing(0) },
+                    { id: uid(), type: 'heading', level: 1, html: 'Introducing something new', align: 'center', padding: { top: 32, right: 32, bottom: 8, left: 32 } },
+                    { id: uid(), type: 'text', html: 'One or two sentences on why this matters to {{first_name|you}}. Keep it short — most readers skim.', align: 'center', padding: { top: 0, right: 40, bottom: 8, left: 40 } },
+                    { id: uid(), type: 'button', text: 'Learn more', href: 'https://', align: 'center', borderRadius: 6, padding: { top: 16, right: 0, bottom: 40, left: 0 } },
+                ]),
+            ],
+        }),
+    },
+    features: {
+        label: 'Features',
+        description: 'Three columns with icon, title and text',
+        create: () => ({
+            id: uid(),
+            padding: spacing(32, 16),
+            stackOnMobile: true,
+            columns: [1, 2, 3].map((n) =>
+                createColumn(
+                    [
+                        { id: uid(), type: 'image', src: img(96, 96, String(n), 'eef2ff', '4f46e5'), alt: '', width: 48, align: 'center', padding: spacing(0, 8) },
+                        { id: uid(), type: 'heading', level: 3, html: `Feature ${n}`, align: 'center', padding: { top: 12, right: 8, bottom: 4, left: 8 } },
+                        { id: uid(), type: 'text', html: 'A short line describing the benefit.', align: 'center', fontSize: 14, padding: spacing(0, 8) },
+                    ],
+                    n === 3 ? 33.34 : 33.33,
+                ),
+            ),
+        }),
+    },
+    product: {
+        label: 'Products',
+        description: 'Two products side by side',
+        create: () => ({
+            id: uid(),
+            padding: spacing(24, 16),
+            stackOnMobile: true,
+            columns: ['Product one', 'Product two'].map((name) =>
+                createColumn(
+                    [
+                        { id: uid(), type: 'image', src: img(560, 560, name), alt: name, padding: spacing(0, 8), borderRadius: 8 },
+                        { id: uid(), type: 'heading', level: 3, html: name, padding: { top: 12, right: 8, bottom: 2, left: 8 } },
+                        { id: uid(), type: 'text', html: '<b>$49.00</b>', padding: spacing(0, 8) },
+                        { id: uid(), type: 'button', text: 'Shop now', href: 'https://', align: 'left', fontSize: 14, borderRadius: 6, padding: { top: 8, right: 8, bottom: 0, left: 8 } },
+                    ],
+                    50,
+                ),
+            ),
+        }),
+    },
+    imageText: {
+        label: 'Image + text',
+        description: 'Picture beside a short story',
+        create: () => ({
+            id: uid(),
+            padding: spacing(24),
+            stackOnMobile: true,
+            columns: [
+                createColumn([{ id: uid(), type: 'image', src: img(560, 420, 'Image'), alt: '', padding: spacing(0, 8), borderRadius: 8 }], 50),
+                {
+                    ...createColumn(
+                        [
+                            { id: uid(), type: 'heading', level: 2, html: 'Tell the story', padding: spacing(4, 8) },
+                            { id: uid(), type: 'text', html: 'Pair a strong image with two or three lines of supporting copy.', padding: spacing(4, 8) },
+                            { id: uid(), type: 'button', text: 'Read more', href: 'https://', align: 'left', borderRadius: 6, padding: spacing(8, 8) },
+                        ],
+                        50,
+                    ),
+                    verticalAlign: 'middle',
+                },
+            ],
+        }),
+    },
+    testimonial: {
+        label: 'Testimonial',
+        description: 'Customer quote with name',
+        create: () => ({
+            id: uid(),
+            padding: spacing(40, 48),
+            backgroundColor: '#fafafa',
+            stackOnMobile: true,
+            columns: [
+                createColumn([
+                    { id: uid(), type: 'text', html: '<i>“This changed how our whole team works. I can’t imagine going back.”</i>', align: 'center', fontSize: 20, lineHeight: 1.5 },
+                    { id: uid(), type: 'text', html: '<b>Alex Morgan</b> · Head of Growth, Acme', align: 'center', fontSize: 14, color: '#71717a' },
+                ]),
+            ],
+        }),
+    },
+    cta: {
+        label: 'Call to action',
+        description: 'Coloured banner with button',
+        create: () => ({
+            id: uid(),
+            padding: spacing(40, 32),
+            backgroundColor: '#18181b',
+            stackOnMobile: true,
+            columns: [
+                createColumn([
+                    { id: uid(), type: 'heading', level: 2, html: 'Ready when you are', align: 'center', color: '#ffffff' },
+                    { id: uid(), type: 'text', html: 'Start your free trial today. No card required.', align: 'center', color: '#d4d4d8' },
+                    { id: uid(), type: 'button', text: 'Start free trial', href: 'https://', align: 'center', backgroundColor: '#ffffff', textColor: '#18181b', borderRadius: 6, padding: spacing(16, 0) },
+                ]),
+            ],
+        }),
+    },
+    footer: {
+        label: 'Footer',
+        description: 'Social links, address and unsubscribe',
+        create: () => ({
+            id: uid(),
+            padding: spacing(32, 24),
+            backgroundColor: '#f4f4f5',
+            stackOnMobile: true,
+            columns: [
+                createColumn([
+                    {
+                        id: uid(),
+                        type: 'social',
+                        align: 'center',
+                        iconSize: 24,
+                        links: [
+                            { network: 'facebook', href: 'https://facebook.com/' },
+                            { network: 'x', href: 'https://x.com/' },
+                            { network: 'instagram', href: 'https://instagram.com/' },
+                            { network: 'linkedin', href: 'https://linkedin.com/' },
+                        ],
+                    },
+                    {
+                        id: uid(),
+                        type: 'text',
+                        align: 'center',
+                        fontSize: 12,
+                        color: '#71717a',
+                        html: 'Acme Inc · 123 Market Street · San Francisco, CA 94103<br>You’re receiving this because you signed up at acme.com.<br><a href="{{unsubscribe_url}}">Unsubscribe</a> · <a href="{{preferences_url}}">Email preferences</a>',
+                    },
+                ]),
+            ],
+        }),
+    },
+}

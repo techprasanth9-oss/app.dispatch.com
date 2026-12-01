@@ -192,18 +192,7 @@ export default function TemplatesPage() {
   }, [query])
 
   function openTemplate(tpl: Template) {
-    try {
-      // sessionStorage (per-tab) — the builder reads-and-clears immediately on mount
-      sessionStorage.setItem(
-        'selectedTemplate',
-        JSON.stringify(
-          tpl.editorData ?? { time: Date.now(), blocks: [], version: '2.30.8' },
-        ),
-      )
-      sessionStorage.setItem('editingTemplateId', tpl._id)
-      sessionStorage.setItem('editingTemplateName', tpl.name)
-    } catch {}
-    router.navigate({ to: '/builder' })
+    router.navigate({ to: '/builder', search: { id: tpl._id } })
   }
 
   async function handleDuplicate(tpl: Template) {
@@ -282,12 +271,7 @@ export default function TemplatesPage() {
           </div>
 
           <button
-            onClick={() => {
-              sessionStorage.removeItem('editingTemplateId')
-              sessionStorage.removeItem('editingTemplateName')
-              sessionStorage.removeItem('selectedTemplate')
-              router.navigate({ to: '/builder' })
-            }}
+            onClick={() => router.navigate({ to: '/builder', search: {} })}
             className="inline-flex items-center gap-2 h-11 px-5 rounded-md bg-accent hover:bg-accent-hover text-white font-medium text-[14px] transition-colors self-start lg:self-auto"
           >
             <Plus className="w-4 h-4" strokeWidth={2.25} />
@@ -569,6 +553,8 @@ export default function TemplatesPage() {
                     >
                       {tpl.compiledHtml ? (
                         <iframe
+                          // Template HTML is untrusted: no scripts, no same-origin access
+                          sandbox=""
                           srcDoc={tpl.compiledHtml}
                           className="w-full h-full border-0 pointer-events-none"
                           style={{

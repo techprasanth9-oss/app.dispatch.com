@@ -99,6 +99,7 @@ export function createTemplate(data: {
   subjectLine?: string
   editorData: Record<string, unknown>
   status?: 'draft' | 'published'
+  variables?: TemplateVariable[]
 }): Promise<TemplateSingleResponse> {
   return api.post<TemplateSingleResponse>(wsPath('/templates'), data)
 }
@@ -112,6 +113,7 @@ export function updateTemplate(
     subjectLine?: string
     editorData?: Record<string, unknown>
     status?: 'draft' | 'published'
+    variables?: TemplateVariable[]
   },
 ): Promise<TemplateSingleResponse> {
   return api.patch<TemplateSingleResponse>(wsPath(`/templates/${tplId}`), data)
@@ -129,6 +131,22 @@ export function exportTemplate(
   const body: Record<string, unknown> = { format }
   if (variables && Object.keys(variables).length) body.variables = variables
   return api.post<TemplateExportResponse>(wsPath(`/templates/${tplId}/export`), body)
+}
+
+export interface RenderResult {
+  html: string
+  text: string
+  mjml: string
+  variables: Array<{ slug: string; name: string; type: string; defaultValue: string | null }>
+  stats: { htmlBytes: number; gmailClipped: boolean }
+}
+
+/** Compile an unsaved builder document on the server (live preview). */
+export function renderDocument(
+  editorData: Record<string, unknown>,
+  variables?: Record<string, string>,
+): Promise<{ success: boolean; data: RenderResult }> {
+  return api.post(wsPath('/templates/render'), { editorData, variables })
 }
 
 export function previewTemplate(

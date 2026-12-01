@@ -1,0 +1,652 @@
+import { AlertCircle, AlertTriangle, CheckCircle2, Info, Plus, SlidersHorizontal, Trash2, Upload, X } from 'lucide-react'
+import { useRef, useState, type ReactNode } from 'react'
+import { runChecks, type CheckLevel, type CheckResult, type RenderStats } from './checks'
+import {
+    BLOCK_LABELS,
+    LAYOUT_PRESETS,
+    SOCIAL_NETWORKS,
+    findBlock,
+    findColumn,
+    type Block,
+    type ButtonBlock,
+    type Column,
+    type HideOn,
+    type ImageBlock,
+    type Section,
+    type SocialNetwork,
+} from './document'
+import {
+    AlignField,
+    ColorField,
+    Field,
+    FONT_STACKS,
+    Group,
+    NumberField,
+    Segmented,
+    SelectField,
+    SpacingField,
+    TextField,
+    Toggle,
+} from './fields'
+import type { EmailEditor } from './store'
+
+interface Props {
+    editor: EmailEditor
+    stats: RenderStats | null
+}
+
+export default function Inspector({ editor, stats }: Props) {
+    const [tab, setTab] = useState<'design' | 'checks'>('design')
+    const checks = runChecks(editor.doc, stats)
+    const errors = checks.filter((c) => c.level === 'error').length
+    const warnings = checks.filter((c) => c.level === 'warning').length
+
+    return (
+        <aside className="w-[300px] flex-shrink-0 border-l border-line bg-surface flex flex-col overflow-hidden">
+            <div className="flex border-b border-line">
+                <button
+                    type="button"
+                    onClick={() => setTab('design')}
+                    className={`flex-1 h-10 inline-flex items-center justify-center gap-1.5 text-[12px] font-medium border-b-2 -mb-px ${
+                        tab === 'design' ? 'border-accent text-ink' : 'border-transparent text-ink-muted hover:text-ink'
+                    }`}
+                >
+                    <SlidersHorizontal className="w-3.5 h-3.5" /> Design
+                </button>
+                <button
+                    type="button"
+                    onClick={() => setTab('checks')}
+                    className={`flex-1 h-10 inline-flex items-center justify-center gap-1.5 text-[12px] font-medium border-b-2 -mb-px ${
+                        tab === 'checks' ? 'border-accent text-ink' : 'border-transparent text-ink-muted hover:text-ink'
+                    }`}
+                >
+                    <CheckCircle2 className="w-3.5 h-3.5" /> Checks
+                    {(errors > 0 || warnings > 0) && (
+                        <span className={`min-w-[18px] h-[18px] px-1 rounded-full text-[10px] font-semibold text-white inline-flex items-center justify-center ${errors ? 'bg-error' : 'bg-warning'}`}>
+                            {errors + warnings}
+                        </span>
+                    )}
+                </button>
+            </div>
+            <div className="flex-1 overflow-y-auto">
+                {tab === 'design' ? (
+                    <DesignTab editor={editor} />
+                ) : (
+                    <ChecksTab
+                        checks={checks}
+                        onJump={(c) => {
+                            if (c.target) editor.select(c.target)
+                            setTab('design')
+                        }}
+                    />
+                )}
+            </div>
+        </aside>
+    )
+}
+
+// ── Design tab: routes to the right editor for the selection ────────
+
+function DesignTab({ editor }: { editor: EmailEditor }) {
+    const { doc, selection } = editor
+    if (selection?.kind === 'block') {
+        const loc = findBlock(doc, selection.id)
+        if (loc) return <BlockInspector editor={editor} block={loc.block} />
+    }
+    if (selection?.kind === 'section') {
+        const section = doc.sections.find((s) => s.id === selection.id)
+        if (section) return <SectionInspector editor={editor} section={section} />
+    }
+    if (selection?.kind === 'column') {
+        const loc = findColumn(doc, selection.id)
+        if (loc) return <ColumnInspector editor={editor} column={loc.column} />
+    }
+    return <EmailSettings editor={editor} />
+}
+
+function Header({ title, subtitle, onClose }: { title: string; subtitle?: string; onClose?: () => void }) {
+    return (
+        <div className="px-4 py-3 border-b border-line flex items-start justify-between gap-2">
+            <div>
+                <h3 className="font-serif text-[15px] font-semibold text-ink">{title}</h3>
+                {subtitle && <p className="text-[11.5px] text-ink-muted mt-0.5">{subtitle}</p>}
+            </div>
+            {onClose && (
+                <button type="button" onClick={onClose} title="Back to email settings" className="w-7 h-7 inline-flex items-center justify-center rounded text-ink-muted hover:text-ink hover:bg-surface-sunken">
+                    <X className="w-4 h-4" />
+                </button>
+            )}
+        </div>
+    )
+}
+
+function VisibilityField({ value, onChange }: { value: HideOn | undefined; onChange: (v: HideOn) => void }) {
+    return (
+        <Field label="Show on">
+            <Segmented
+                // hideOn names where it's hidden; the control names where it's shown
+                value={value === 'mobile' ? 'desktop' : value === 'desktop' ? 'mobile' : 'all'}
+                onChange={(v) => onChange(v === 'all' ? null : v === 'mobile' ? 'desktop' : 'mobile')}
+                options={[
+                    { value: 'all', label: 'All' },
+                    { value: 'desktop', label: 'Desktop only' },
+                    { value: 'mobile', label: 'Mobile only' },
+                ]}
+            />
+        </Field>
+    )
+}
+
+// ── Email settings (nothing selected) ────────────────────────────────
+
+function EmailSettings({ editor }: { editor: EmailEditor }) {
+    const s = editor.doc.settings
+    const set = editor.updateSettings
+    return (
+        <>
+            <Header title="Email settings" subtitle="Applies to the whole email. Select an element to edit it." />
+            <Group title="Inbox">
+                <Field label="Preheader" hint="The preview text shown after the subject line in most inboxes. Aim for 40–100 characters.">
+                    <TextField value={s.preheader ?? ''} onChange={(v) => set({ preheader: v }, 'preheader')} placeholder="A short summary that makes people open" />
+                </Field>
+            </Group>
+            <Group title="Layout">
+                <Field label="Content width">
+                    <NumberField value={s.width} min={320} max={900} step={10} unit="px" onChange={(v) => set({ width: v }, 'width')} />
+                </Field>
+                <Field label="Page background">
+                    <ColorField value={s.backgroundColor} onChange={(v) => v && set({ backgroundColor: v }, 'bg')} />
+                </Field>
+                <Field label="Content background">
+                    <ColorField value={s.contentBackgroundColor} onChange={(v) => v && set({ contentBackgroundColor: v }, 'cbg')} />
+                </Field>
+                <Field label="Text direction">
+                    <Segmented value={s.direction ?? 'ltr'} onChange={(v) => set({ direction: v })} options={[{ value: 'ltr', label: 'Left to right' }, { value: 'rtl', label: 'Right to left' }]} />
+                </Field>
+            </Group>
+            <Group title="Typography">
+                <Field label="Body font">
+                    <SelectField value={s.fontFamily} onChange={(v) => set({ fontFamily: v })} options={withCurrent(FONT_STACKS, s.fontFamily)} />
+                </Field>
+                <Field label="Heading font">
+                    <SelectField
+                        value={s.headingFontFamily ?? ''}
+                        onChange={(v) => set({ headingFontFamily: v || undefined })}
+                        options={[{ label: 'Same as body', value: '' }, ...withCurrent(FONT_STACKS, s.headingFontFamily)]}
+                    />
+                </Field>
+                <Field label="Base size">
+                    <NumberField value={s.fontSize} min={10} max={24} unit="px" onChange={(v) => set({ fontSize: v }, 'fs')} />
+                </Field>
+                <Field label="Line height">
+                    <NumberField value={s.lineHeight} min={1} max={3} step={0.05} onChange={(v) => set({ lineHeight: v }, 'lh')} />
+                </Field>
+                <Field label="Text colour">
+                    <ColorField value={s.textColor} onChange={(v) => v && set({ textColor: v }, 'tc')} />
+                </Field>
+                <Field label="Heading colour">
+                    <ColorField value={s.headingColor} allowClear onChange={(v) => set({ headingColor: v }, 'hc')} />
+                </Field>
+                <Field label="Link & button colour">
+                    <ColorField value={s.linkColor} onChange={(v) => v && set({ linkColor: v }, 'lc')} />
+                </Field>
+            </Group>
+        </>
+    )
+}
+
+function withCurrent(options: Array<{ label: string; value: string }>, current?: string) {
+    return current && !options.some((o) => o.value === current) ? [...options, { label: current, value: current }] : options
+}
+
+// ── Section / column ────────────────────────────────────────────────
+
+function SectionInspector({ editor, section }: { editor: EmailEditor; section: Section }) {
+    const set = (patch: Partial<Section>, key?: string) => editor.updateSection(section.id, patch, key && `section:${section.id}:${key}`)
+    const currentLayout = Object.entries(LAYOUT_PRESETS).find(
+        ([, p]) => p.widths.length === section.columns.length && p.widths.every((w, i) => Math.round(w) === Math.round(section.columns[i].width ?? 100 / section.columns.length)),
+    )?.[0]
+
+    return (
+        <>
+            <Header title="Section" subtitle={`${section.columns.length} column${section.columns.length > 1 ? 's' : ''}`} onClose={() => editor.select(null)} />
+            <Group title="Columns">
+                <div className="grid grid-cols-3 gap-1.5">
+                    {Object.entries(LAYOUT_PRESETS).map(([key, p]) => (
+                        <button
+                            type="button"
+                            key={key}
+                            title={p.label}
+                            onClick={() => editor.setColumnLayout(section.id, p.widths)}
+                            className={`h-9 px-1.5 rounded-md border flex gap-0.5 items-center ${currentLayout === key ? 'border-accent bg-accent-soft/50 text-accent' : 'border-line text-ink-muted hover:border-line-strong'}`}
+                        >
+                            {p.widths.map((w, i) => (
+                                <span key={i} className="h-4 rounded-[2px] bg-current opacity-50" style={{ width: `${w}%` }} />
+                            ))}
+                        </button>
+                    ))}
+                </div>
+                {section.columns.length > 1 && (
+                    <>
+                        <Toggle checked={section.stackOnMobile !== false} onChange={(v) => set({ stackOnMobile: v })} label="Stack columns on mobile" />
+                        <div className="flex flex-wrap gap-1.5">
+                            {section.columns.map((c, i) => (
+                                <button type="button" key={c.id} onClick={() => editor.select({ kind: 'column', id: c.id })} className="h-7 px-2.5 rounded-md border border-line text-[11.5px] text-ink hover:border-line-strong">
+                                    Edit column {i + 1}
+                                </button>
+                            ))}
+                        </div>
+                    </>
+                )}
+            </Group>
+            <Group title="Style">
+                <Field label="Background colour">
+                    <ColorField value={section.backgroundColor} allowClear onChange={(v) => set({ backgroundColor: v }, 'bg')} />
+                </Field>
+                <Field label="Background image URL" hint="Shown in most clients; Outlook on Windows falls back to the colour.">
+                    <TextField value={section.backgroundImage ?? ''} onChange={(v) => set({ backgroundImage: v || undefined }, 'bgi')} placeholder="https://…" />
+                </Field>
+                <Field label="Padding">
+                    <SpacingField value={section.padding} onChange={(v) => set({ padding: v }, 'pad')} />
+                </Field>
+                <Field label="Corner radius">
+                    <NumberField value={section.borderRadius ?? 0} min={0} max={40} unit="px" onChange={(v) => set({ borderRadius: v }, 'radius')} />
+                </Field>
+                <Toggle checked={!!section.fullWidth} onChange={(v) => set({ fullWidth: v })} label="Full-width background" />
+                <VisibilityField value={section.hideOn} onChange={(v) => set({ hideOn: v })} />
+            </Group>
+        </>
+    )
+}
+
+function ColumnInspector({ editor, column }: { editor: EmailEditor; column: Column }) {
+    const set = (patch: Partial<Column>, key?: string) => editor.updateColumn(column.id, patch, key && `column:${column.id}:${key}`)
+    return (
+        <>
+            <Header title="Column" onClose={() => editor.select(null)} />
+            <Group title="Style">
+                <Field label="Background colour">
+                    <ColorField value={column.backgroundColor} allowClear onChange={(v) => set({ backgroundColor: v }, 'bg')} />
+                </Field>
+                <Field label="Padding">
+                    <SpacingField value={column.padding} onChange={(v) => set({ padding: v }, 'pad')} />
+                </Field>
+                <Field label="Vertical alignment">
+                    <Segmented
+                        value={column.verticalAlign ?? 'top'}
+                        onChange={(v) => set({ verticalAlign: v })}
+                        options={[{ value: 'top', label: 'Top' }, { value: 'middle', label: 'Middle' }, { value: 'bottom', label: 'Bottom' }]}
+                    />
+                </Field>
+            </Group>
+        </>
+    )
+}
+
+// ── Blocks ───────────────────────────────────────────────────────────
+
+function BlockInspector({ editor, block }: { editor: EmailEditor; block: Block }) {
+    const set = (patch: Partial<Block>, key?: string) => editor.updateBlock(block.id, patch as any, key && `block:${block.id}:${key}`)
+
+    return (
+        <>
+            <Header title={BLOCK_LABELS[block.type]} subtitle={block.type === 'text' || block.type === 'heading' ? 'Click the text on the canvas to edit it.' : undefined} onClose={() => editor.select(null)} />
+            <BlockContent block={block} set={set} />
+            <Group title="Spacing & visibility">
+                {block.type !== 'spacer' && (
+                    <Field label="Padding">
+                        <SpacingField value={block.padding ?? { top: 8, right: 0, bottom: 8, left: 0 }} onChange={(v) => set({ padding: v }, 'pad')} />
+                    </Field>
+                )}
+                <VisibilityField value={block.hideOn} onChange={(v) => set({ hideOn: v })} />
+                <button
+                    type="button"
+                    onClick={() => editor.removeBlock(block.id)}
+                    className="w-full h-8 inline-flex items-center justify-center gap-1.5 rounded-md border border-line text-[12px] text-error hover:bg-error/5"
+                >
+                    <Trash2 className="w-3.5 h-3.5" /> Delete block
+                </button>
+            </Group>
+        </>
+    )
+}
+
+type SetBlock = (patch: Partial<Block>, key?: string) => void
+
+function BlockContent({ block, set }: { block: Block; set: SetBlock }) {
+    switch (block.type) {
+        case 'text':
+            return (
+                <Group title="Text">
+                    <Field label="Alignment">
+                        <AlignField value={block.align} onChange={(align) => set({ align })} />
+                    </Field>
+                    <Field label="Font size">
+                        <NumberField value={block.fontSize ?? 16} min={8} max={72} unit="px" onChange={(v) => set({ fontSize: v }, 'fs')} />
+                    </Field>
+                    <Field label="Line height">
+                        <NumberField value={block.lineHeight ?? 1.6} min={1} max={3} step={0.05} onChange={(v) => set({ lineHeight: v }, 'lh')} />
+                    </Field>
+                    <Field label="Colour">
+                        <ColorField value={block.color} allowClear onChange={(color) => set({ color }, 'color')} />
+                    </Field>
+                    <Field label="Font">
+                        <SelectField value={block.fontFamily ?? ''} onChange={(v) => set({ fontFamily: v || undefined })} options={[{ label: 'Email default', value: '' }, ...FONT_STACKS]} />
+                    </Field>
+                </Group>
+            )
+
+        case 'heading':
+            return (
+                <Group title="Heading">
+                    <Field label="Level" hint="One H1 per email; use H2/H3 below it for screen readers.">
+                        <Segmented value={String(block.level) as '1'} onChange={(v) => set({ level: Number(v) as 1 })} options={[{ value: '1', label: 'H1' }, { value: '2', label: 'H2' }, { value: '3', label: 'H3' }]} />
+                    </Field>
+                    <Field label="Alignment">
+                        <AlignField value={block.align} onChange={(align) => set({ align })} />
+                    </Field>
+                    <Field label="Font size">
+                        <NumberField value={block.fontSize ?? { 1: 32, 2: 24, 3: 20 }[block.level]} min={8} max={96} unit="px" onChange={(v) => set({ fontSize: v }, 'fs')} />
+                    </Field>
+                    <Field label="Weight">
+                        <SelectField
+                            value={block.fontWeight ?? '700'}
+                            onChange={(fontWeight) => set({ fontWeight })}
+                            options={[{ label: 'Regular', value: '400' }, { label: 'Medium', value: '500' }, { label: 'Semibold', value: '600' }, { label: 'Bold', value: '700' }, { label: 'Extra bold', value: '800' }]}
+                        />
+                    </Field>
+                    <Field label="Colour">
+                        <ColorField value={block.color} allowClear onChange={(color) => set({ color }, 'color')} />
+                    </Field>
+                </Group>
+            )
+
+        case 'list':
+            return (
+                <Group title="List">
+                    <Field label="Style">
+                        <Segmented value={block.ordered ? 'ol' : 'ul'} onChange={(v) => set({ ordered: v === 'ol' })} options={[{ value: 'ul', label: '• Bullets' }, { value: 'ol', label: '1. Numbers' }]} />
+                    </Field>
+                    <Field label="Items" hint="Edit the text on the canvas.">
+                        <div className="flex gap-1.5">
+                            <button type="button" onClick={() => set({ items: [...block.items, 'New item'] })} className="flex-1 h-8 inline-flex items-center justify-center gap-1 rounded-md border border-line text-[12px] text-ink hover:border-line-strong">
+                                <Plus className="w-3.5 h-3.5" /> Add item
+                            </button>
+                            <button type="button" disabled={block.items.length <= 1} onClick={() => set({ items: block.items.slice(0, -1) })} className="flex-1 h-8 rounded-md border border-line text-[12px] text-ink hover:border-line-strong disabled:opacity-40">
+                                Remove last
+                            </button>
+                        </div>
+                    </Field>
+                    <Field label="Font size">
+                        <NumberField value={block.fontSize ?? 16} min={8} max={72} unit="px" onChange={(v) => set({ fontSize: v }, 'fs')} />
+                    </Field>
+                    <Field label="Colour">
+                        <ColorField value={block.color} allowClear onChange={(color) => set({ color }, 'color')} />
+                    </Field>
+                </Group>
+            )
+
+        case 'button':
+            return <ButtonFields block={block} set={set} />
+
+        case 'image':
+            return <ImageFields block={block} set={set} />
+
+        case 'video':
+            return (
+                <Group title="Video">
+                    <Field label="Video URL" hint="Email clients can’t play video. Readers see a thumbnail that links to the video.">
+                        <TextField value={block.href} onChange={(href) => set({ href }, 'href')} placeholder="https://youtube.com/watch?v=…" />
+                    </Field>
+                    <Field label="Thumbnail URL">
+                        <TextField value={block.thumbnailUrl} onChange={(thumbnailUrl) => set({ thumbnailUrl }, 'thumb')} placeholder="https://…" />
+                    </Field>
+                    <Field label="Alt text">
+                        <TextField value={block.alt} onChange={(alt) => set({ alt }, 'alt')} placeholder="Watch: product tour (2 min)" />
+                    </Field>
+                </Group>
+            )
+
+        case 'divider':
+            return (
+                <Group title="Divider">
+                    <Field label="Style">
+                        <Segmented value={block.style ?? 'solid'} onChange={(style) => set({ style })} options={[{ value: 'solid', label: 'Solid' }, { value: 'dashed', label: 'Dashed' }, { value: 'dotted', label: 'Dotted' }]} />
+                    </Field>
+                    <Field label="Thickness">
+                        <NumberField value={block.thickness ?? 1} min={1} max={20} unit="px" onChange={(v) => set({ thickness: v }, 'th')} />
+                    </Field>
+                    <Field label="Width">
+                        <NumberField value={block.width ?? 100} min={5} max={100} unit="%" onChange={(v) => set({ width: v }, 'w')} />
+                    </Field>
+                    <Field label="Colour">
+                        <ColorField value={block.color ?? '#e4e4e7'} onChange={(color) => set({ color }, 'color')} />
+                    </Field>
+                </Group>
+            )
+
+        case 'spacer':
+            return (
+                <Group title="Spacer">
+                    <Field label="Height">
+                        <NumberField value={block.height} min={1} max={400} unit="px" onChange={(height) => set({ height }, 'h')} />
+                    </Field>
+                </Group>
+            )
+
+        case 'social':
+            return (
+                <Group title="Social links">
+                    <Field label="Alignment">
+                        <AlignField value={block.align} onChange={(align) => set({ align })} />
+                    </Field>
+                    <Field label="Icon size">
+                        <NumberField value={block.iconSize ?? 28} min={16} max={64} unit="px" onChange={(v) => set({ iconSize: v }, 'size')} />
+                    </Field>
+                    {block.links.map((link, i) => (
+                        <div key={i} className="flex items-center gap-1.5">
+                            <select
+                                value={link.network}
+                                onChange={(e) => {
+                                    const links = [...block.links]
+                                    links[i] = { ...link, network: e.target.value as SocialNetwork }
+                                    set({ links })
+                                }}
+                                className="h-8 w-[96px] px-1.5 text-[12px] bg-surface border border-line rounded-md"
+                            >
+                                {SOCIAL_NETWORKS.map((n) => (
+                                    <option key={n} value={n}>
+                                        {n}
+                                    </option>
+                                ))}
+                            </select>
+                            <div className="flex-1">
+                                <TextField
+                                    value={link.href}
+                                    onChange={(href) => {
+                                        const links = [...block.links]
+                                        links[i] = { ...link, href }
+                                        set({ links }, `link${i}`)
+                                    }}
+                                />
+                            </div>
+                            <button type="button" title="Remove" onClick={() => set({ links: block.links.filter((_, j) => j !== i) })} className="w-7 h-8 inline-flex items-center justify-center text-ink-muted hover:text-error">
+                                <X className="w-3.5 h-3.5" />
+                            </button>
+                        </div>
+                    ))}
+                    <button type="button" onClick={() => set({ links: [...block.links, { network: 'web', href: 'https://' }] })} className="w-full h-8 inline-flex items-center justify-center gap-1 rounded-md border border-dashed border-line text-[12px] text-ink-muted hover:text-ink hover:border-line-strong">
+                        <Plus className="w-3.5 h-3.5" /> Add link
+                    </button>
+                </Group>
+            )
+
+        case 'menu':
+            return (
+                <Group title="Menu">
+                    <Field label="Alignment">
+                        <AlignField value={block.align} onChange={(align) => set({ align })} />
+                    </Field>
+                    <Field label="Font size">
+                        <NumberField value={block.fontSize ?? 14} min={8} max={48} unit="px" onChange={(v) => set({ fontSize: v }, 'fs')} />
+                    </Field>
+                    <Field label="Colour">
+                        <ColorField value={block.color} allowClear onChange={(color) => set({ color }, 'color')} />
+                    </Field>
+                    {block.items.map((item, i) => (
+                        <div key={i} className="flex items-center gap-1.5">
+                            <div className="w-[96px]">
+                                <TextField
+                                    value={item.label}
+                                    onChange={(label) => {
+                                        const items = [...block.items]
+                                        items[i] = { ...item, label }
+                                        set({ items }, `label${i}`)
+                                    }}
+                                />
+                            </div>
+                            <div className="flex-1">
+                                <TextField
+                                    value={item.href}
+                                    onChange={(href) => {
+                                        const items = [...block.items]
+                                        items[i] = { ...item, href }
+                                        set({ items }, `href${i}`)
+                                    }}
+                                />
+                            </div>
+                            <button type="button" title="Remove" onClick={() => set({ items: block.items.filter((_, j) => j !== i) })} className="w-7 h-8 inline-flex items-center justify-center text-ink-muted hover:text-error">
+                                <X className="w-3.5 h-3.5" />
+                            </button>
+                        </div>
+                    ))}
+                    <button type="button" onClick={() => set({ items: [...block.items, { label: 'Link', href: 'https://' }] })} className="w-full h-8 inline-flex items-center justify-center gap-1 rounded-md border border-dashed border-line text-[12px] text-ink-muted hover:text-ink hover:border-line-strong">
+                        <Plus className="w-3.5 h-3.5" /> Add item
+                    </button>
+                </Group>
+            )
+
+        case 'html':
+            return (
+                <Group title="Custom HTML">
+                    <Field label="HTML" hint="Scripts, forms, iframes and event handlers are removed when the email is built.">
+                        <TextField multiline mono value={block.html} onChange={(html) => set({ html }, 'html')} />
+                    </Field>
+                </Group>
+            )
+    }
+}
+
+function ButtonFields({ block, set }: { block: ButtonBlock; set: SetBlock }) {
+    return (
+        <Group title="Button">
+            <Field label="Label">
+                <TextField value={block.text} onChange={(text) => set({ text }, 'text')} />
+            </Field>
+            <Field label="Link" hint="https://, mailto:, tel: or a merge tag such as {{cta_url}}">
+                <TextField value={block.href} onChange={(href) => set({ href }, 'href')} placeholder="https://" />
+            </Field>
+            <Field label="Alignment">
+                <AlignField value={block.align ?? 'center'} onChange={(align) => set({ align })} />
+            </Field>
+            <Toggle checked={!!block.fullWidth} onChange={(fullWidth) => set({ fullWidth })} label="Full width" />
+            <Field label="Button colour">
+                <ColorField value={block.backgroundColor} allowClear onChange={(backgroundColor) => set({ backgroundColor }, 'bg')} />
+            </Field>
+            <Field label="Text colour">
+                <ColorField value={block.textColor ?? '#ffffff'} onChange={(textColor) => set({ textColor }, 'tc')} />
+            </Field>
+            <Field label="Font size">
+                <NumberField value={block.fontSize ?? 16} min={8} max={48} unit="px" onChange={(v) => set({ fontSize: v }, 'fs')} />
+            </Field>
+            <Field label="Corner radius">
+                <NumberField value={block.borderRadius ?? 6} min={0} max={100} unit="px" onChange={(v) => set({ borderRadius: v }, 'radius')} />
+            </Field>
+            <Field label="Inner padding">
+                <SpacingField value={block.innerPadding ?? { top: 12, right: 24, bottom: 12, left: 24 }} onChange={(innerPadding) => set({ innerPadding }, 'ipad')} />
+            </Field>
+        </Group>
+    )
+}
+
+const MAX_INLINE_IMAGE_BYTES = 1024 * 1024
+
+function ImageFields({ block, set }: { block: ImageBlock; set: SetBlock }) {
+    const fileRef = useRef<HTMLInputElement>(null)
+    const [error, setError] = useState<string | null>(null)
+
+    const onFile = (file: File) => {
+        setError(null)
+        if (!/^image\/(png|jpe?g|gif|webp)$/.test(file.type)) return setError('Use a PNG, JPG, GIF or WebP image.')
+        if (file.size > MAX_INLINE_IMAGE_BYTES) return setError('Images over 1MB make emails slow and get clipped. Compress it, or host it and paste the URL.')
+        const reader = new FileReader()
+        reader.onload = () => set({ src: String(reader.result) })
+        reader.readAsDataURL(file)
+    }
+
+    return (
+        <Group title="Image">
+            <Field label="Image URL" hint="Hosted images keep emails small. Uploads are embedded in the HTML.">
+                <TextField value={block.src.startsWith('data:') ? '' : block.src} onChange={(src) => set({ src }, 'src')} placeholder={block.src.startsWith('data:') ? 'Embedded upload' : 'https://…'} />
+            </Field>
+            <input ref={fileRef} type="file" accept="image/png,image/jpeg,image/gif,image/webp" className="hidden" onChange={(e) => e.target.files?.[0] && onFile(e.target.files[0])} />
+            <button type="button" onClick={() => fileRef.current?.click()} className="w-full h-8 inline-flex items-center justify-center gap-1.5 rounded-md border border-line text-[12px] text-ink hover:border-line-strong">
+                <Upload className="w-3.5 h-3.5" /> Upload image
+            </button>
+            {error && <p className="text-[11.5px] text-error">{error}</p>}
+            <Field label="Alt text" hint="Describe the image. Shown when images are blocked and read aloud by screen readers.">
+                <TextField value={block.alt} onChange={(alt) => set({ alt }, 'alt')} placeholder="e.g. Woman holding the new blue backpack" />
+            </Field>
+            <Field label="Link (optional)">
+                <TextField value={block.href ?? ''} onChange={(href) => set({ href: href || undefined }, 'href')} placeholder="https://" />
+            </Field>
+            <Toggle checked={!block.width} onChange={(full) => set({ width: full ? null : 300 })} label="Fill column width" />
+            {block.width ? (
+                <Field label="Width">
+                    <NumberField value={block.width} min={16} max={1200} unit="px" onChange={(width) => set({ width }, 'w')} />
+                </Field>
+            ) : null}
+            <Field label="Alignment">
+                <AlignField value={block.align ?? 'center'} onChange={(align) => set({ align })} />
+            </Field>
+            <Field label="Corner radius">
+                <NumberField value={block.borderRadius ?? 0} min={0} max={200} unit="px" onChange={(v) => set({ borderRadius: v }, 'radius')} />
+            </Field>
+        </Group>
+    )
+}
+
+// ── Checks tab ───────────────────────────────────────────────────────
+
+const LEVEL_ICON: Record<CheckLevel, ReactNode> = {
+    error: <AlertCircle className="w-4 h-4 text-error flex-shrink-0" />,
+    warning: <AlertTriangle className="w-4 h-4 text-warning flex-shrink-0" />,
+    info: <Info className="w-4 h-4 text-ink-subtle flex-shrink-0" />,
+}
+
+function ChecksTab({ checks, onJump }: { checks: CheckResult[]; onJump: (c: CheckResult) => void }) {
+    if (!checks.length)
+        return (
+            <div className="p-6 text-center">
+                <CheckCircle2 className="w-8 h-8 text-success mx-auto mb-2" />
+                <p className="font-serif text-[15px] text-ink">All checks passed</p>
+                <p className="text-[12px] text-ink-muted mt-1">Links, accessibility, size and deliverability look good.</p>
+            </div>
+        )
+    return (
+        <ul className="divide-y divide-line">
+            {checks.map((c) => (
+                <li key={c.id}>
+                    <button type="button" onClick={() => onJump(c)} disabled={!c.target} className="w-full text-left px-4 py-3 flex gap-2.5 hover:bg-surface-sunken/60 disabled:hover:bg-transparent disabled:cursor-default">
+                        {LEVEL_ICON[c.level]}
+                        <span className="min-w-0">
+                            <span className="block text-[10px] font-semibold uppercase tracking-[0.12em] text-ink-subtle">{c.category}</span>
+                            <span className="block text-[12.5px] text-ink leading-snug mt-0.5">{c.message}</span>
+                            {c.target && <span className="block text-[11px] text-accent mt-1">Show me →</span>}
+                        </span>
+                    </button>
+                </li>
+            ))}
+        </ul>
+    )
+}
