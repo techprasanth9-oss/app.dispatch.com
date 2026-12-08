@@ -118,7 +118,7 @@ export function runChecks(doc: EmailDocument, stats?: RenderStats | null): Check
                             const src = b.type === 'image' ? b.src : b.thumbnailUrl
                             if (!src) add({ level: 'error', category: 'Content', message: 'An image block has no image.', target })
                             if (src.includes('placehold.co')) add({ level: 'warning', category: 'Content', message: 'Placeholder image still in the email.', target })
-                            if (src.startsWith('data:')) add({ level: 'warning', category: 'Size', message: 'Image is embedded in the HTML. Host it by URL to keep the email small and avoid Gmail clipping.', target })
+                            if (src.startsWith('data:')) add({ level: 'warning', category: 'Size', message: 'Image is embedded in the HTML, which bloats the email and risks Gmail clipping. Select it and click “Move to image library”.', target })
                             if (!b.alt.trim()) add({ level: 'warning', category: 'Accessibility', message: 'Image is missing alt text. Many clients block images by default, so alt text is what readers see.', target })
                             if (b.type === 'video' && PLACEHOLDER_LINK.test(b.href.trim())) add({ level: 'error', category: 'Links', message: 'Video has no link.', target })
                             if (b.type === 'image' && b.href !== undefined && b.href !== '' && PLACEHOLDER_LINK.test(b.href.trim())) add({ level: 'error', category: 'Links', message: 'Image link is empty.', target })

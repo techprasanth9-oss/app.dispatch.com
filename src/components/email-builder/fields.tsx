@@ -27,13 +27,15 @@ export function Group({ title, children }: { title: string; children: ReactNode 
     )
 }
 
-export function Field({ label, hint, children }: { label: string; hint?: ReactNode; children: ReactNode }) {
+export function Field({ label, hint, children, as = 'label' }: { label: string; hint?: ReactNode; children: ReactNode; as?: 'label' | 'div' }) {
+    // Use as="div" when the control contains several buttons: a <label> would forward clicks to its first control
+    const Tag = as
     return (
-        <label className="block">
+        <Tag className="block">
             <span className="block text-[12px] font-medium text-ink mb-1">{label}</span>
             {children}
             {hint && <span className="block text-[11px] text-ink-muted mt-1 leading-snug">{hint}</span>}
-        </label>
+        </Tag>
     )
 }
 

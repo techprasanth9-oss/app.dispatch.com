@@ -1,5 +1,5 @@
-import { AlertCircle, AlertTriangle, CheckCircle2, Info, Plus, SlidersHorizontal, Trash2, Upload, X } from 'lucide-react'
-import { useRef, useState, type ReactNode } from 'react'
+import { AlertCircle, AlertTriangle, CheckCircle2, Info, Plus, SlidersHorizontal, Trash2, X } from 'lucide-react'
+import { useState, type ReactNode } from 'react'
 import { runChecks, type CheckLevel, type CheckResult, type RenderStats } from './checks'
 import {
     BLOCK_LABELS,
@@ -38,6 +38,7 @@ import {
     TextField,
     Toggle,
 } from './fields'
+import { ImageField } from './ImageLibrary'
 import type { EmailEditor } from './store'
 
 export interface BrandKitControls {
@@ -269,8 +270,8 @@ function BrandKitGroup({ editor, brand }: { editor: EmailEditor; brand: BrandKit
             ) : (
                 <>
                     <p className="text-[11.5px] text-ink-muted leading-snug">Colours and fonts come from this email’s settings below.</p>
-                    <Field label="Logo URL">
-                        <TextField value={draft.logoUrl ?? ''} onChange={(v) => setDraft({ ...draft, logoUrl: v || undefined })} placeholder="https://…/logo.png" />
+                    <Field as="div" label="Logo">
+                        <ImageField value={draft.logoUrl} onChange={(v) => setDraft({ ...draft, logoUrl: v || undefined })} placeholder="https://…/logo.png" />
                     </Field>
                     <Field label="Company name">
                         <TextField value={draft.companyName ?? ''} onChange={(v) => setDraft({ ...draft, companyName: v || undefined })} />
@@ -343,8 +344,8 @@ function SectionInspector({ editor, section }: { editor: EmailEditor; section: S
                 <Field label="Background colour">
                     <ColorField value={section.backgroundColor} allowClear onChange={(v) => set({ backgroundColor: v }, 'bg')} />
                 </Field>
-                <Field label="Background image URL" hint="Shown in most clients; Outlook on Windows falls back to the colour.">
-                    <TextField value={section.backgroundImage ?? ''} onChange={(v) => set({ backgroundImage: v || undefined }, 'bgi')} placeholder="https://…" />
+                <Field as="div" label="Background image" hint="Shown in most clients; Outlook on Windows falls back to the colour.">
+                    <ImageField value={section.backgroundImage} onChange={(v) => set({ backgroundImage: v || undefined }, 'bgi')} />
                 </Field>
                 <Field label="Padding">
                     <SpacingField value={section.padding} onChange={(v) => set({ padding: v }, 'pad')} />
@@ -498,8 +499,8 @@ function BlockContent({ block, set }: { block: Block; set: SetBlock }) {
                     <Field label="Video URL" hint="Email clients can’t play video. Readers see a thumbnail that links to the video.">
                         <TextField value={block.href} onChange={(href) => set({ href }, 'href')} placeholder="https://youtube.com/watch?v=…" />
                     </Field>
-                    <Field label="Thumbnail URL">
-                        <TextField value={block.thumbnailUrl} onChange={(thumbnailUrl) => set({ thumbnailUrl }, 'thumb')} placeholder="https://…" />
+                    <Field as="div" label="Thumbnail">
+                        <ImageField value={block.thumbnailUrl} onChange={(thumbnailUrl) => set({ thumbnailUrl }, 'thumb')} />
                     </Field>
                     <Field label="Alt text">
                         <TextField value={block.alt} onChange={(alt) => set({ alt }, 'alt')} placeholder="Watch: product tour (2 min)" />
@@ -683,8 +684,8 @@ function BlockContent({ block, set }: { block: Block; set: SetBlock }) {
                     <Field label="Title">
                         <TextField value={block.title ?? ''} onChange={(title) => set({ title: title || undefined }, 'title')} placeholder="Founder, Acme" />
                     </Field>
-                    <Field label="Photo URL" hint="Square images work best; shown as a circle.">
-                        <TextField value={block.imageUrl ?? ''} onChange={(imageUrl) => set({ imageUrl: imageUrl || undefined }, 'img')} placeholder="https://…" />
+                    <Field as="div" label="Photo" hint="Square images work best; shown as a circle.">
+                        <ImageField value={block.imageUrl} onChange={(imageUrl) => set({ imageUrl: imageUrl || undefined }, 'img')} />
                     </Field>
                     <Field label="Alignment">
                         <Segmented value={block.align ?? 'left'} onChange={(align) => set({ align })} options={[{ value: 'left', label: 'Left' }, { value: 'center', label: 'Center' }]} />
@@ -1199,31 +1200,12 @@ function ButtonFields({ block, set }: { block: ButtonBlock; set: SetBlock }) {
     )
 }
 
-const MAX_INLINE_IMAGE_BYTES = 1024 * 1024
-
 function ImageFields({ block, set }: { block: ImageBlock; set: SetBlock }) {
-    const fileRef = useRef<HTMLInputElement>(null)
-    const [error, setError] = useState<string | null>(null)
-
-    const onFile = (file: File) => {
-        setError(null)
-        if (!/^image\/(png|jpe?g|gif|webp)$/.test(file.type)) return setError('Use a PNG, JPG, GIF or WebP image.')
-        if (file.size > MAX_INLINE_IMAGE_BYTES) return setError('Images over 1MB make emails slow and get clipped. Compress it, or host it and paste the URL.')
-        const reader = new FileReader()
-        reader.onload = () => set({ src: String(reader.result) })
-        reader.readAsDataURL(file)
-    }
-
     return (
         <Group title="Image">
-            <Field label="Image URL" hint="Hosted images keep emails small. Uploads are embedded in the HTML.">
-                <TextField value={block.src.startsWith('data:') ? '' : block.src} onChange={(src) => set({ src }, 'src')} placeholder={block.src.startsWith('data:') ? 'Embedded upload' : 'https://…'} />
+            <Field as="div" label="Image" hint="Uploads go to your workspace image library and are linked, not embedded, so emails stay small.">
+                <ImageField value={block.src} onChange={(src) => set({ src }, 'src')} />
             </Field>
-            <input ref={fileRef} type="file" accept="image/png,image/jpeg,image/gif,image/webp" className="hidden" onChange={(e) => e.target.files?.[0] && onFile(e.target.files[0])} />
-            <button type="button" onClick={() => fileRef.current?.click()} className="w-full h-8 inline-flex items-center justify-center gap-1.5 rounded-md border border-line text-[12px] text-ink hover:border-line-strong">
-                <Upload className="w-3.5 h-3.5" /> Upload image
-            </button>
-            {error && <p className="text-[11.5px] text-error">{error}</p>}
             <Field label="Alt text" hint="Describe the image. Shown when images are blocked and read aloud by screen readers.">
                 <TextField value={block.alt} onChange={(alt) => set({ alt }, 'alt')} placeholder="e.g. Woman holding the new blue backpack" />
             </Field>
