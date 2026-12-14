@@ -12,11 +12,16 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as AuthRouteImport } from './routes/_auth'
 import { Route as AuthBuilderRouteImport } from './routes/_auth.builder'
+import { Route as AuthContactsRouteImport } from './routes/_auth.contacts'
 import { Route as AuthOnboardingRouteImport } from './routes/_auth.onboarding'
 import { Route as AuthSettingsRouteImport } from './routes/_auth.settings'
 import { Route as AuthTemplatesRouteImport } from './routes/_auth.templates'
+import { Route as AuthCampaignsIndexRouteImport } from './routes/_auth.campaigns.index'
+import { Route as AuthCampaignsCampaignIdRouteImport } from './routes/_auth.campaigns.$campaignId'
 import { Route as AuthInviteTokenRouteImport } from './routes/_auth.invite.$token'
 import { Route as AuthSettingsIndexRouteImport } from './routes/_auth.settings.index'
+import { Route as AuthSettingsApiKeysRouteImport } from './routes/_auth.settings.api-keys'
+import { Route as AuthSettingsFormsRouteImport } from './routes/_auth.settings.forms'
 import { Route as AuthSettingsIntegrationsRouteImport } from './routes/_auth.settings.integrations'
 import { Route as AuthSettingsMembersRouteImport } from './routes/_auth.settings.members'
 import { Route as AuthSettingsProfileRouteImport } from './routes/_auth.settings.profile'
@@ -37,6 +42,11 @@ const AuthBuilderRoute = AuthBuilderRouteImport.update({
   path: '/builder',
   getParentRoute: () => AuthRoute,
 } as any)
+const AuthContactsRoute = AuthContactsRouteImport.update({
+  id: '/contacts',
+  path: '/contacts',
+  getParentRoute: () => AuthRoute,
+} as any)
 const AuthOnboardingRoute = AuthOnboardingRouteImport.update({
   id: '/onboarding',
   path: '/onboarding',
@@ -52,6 +62,16 @@ const AuthTemplatesRoute = AuthTemplatesRouteImport.update({
   path: '/templates',
   getParentRoute: () => AuthRoute,
 } as any)
+const AuthCampaignsIndexRoute = AuthCampaignsIndexRouteImport.update({
+  id: '/campaigns/',
+  path: '/campaigns/',
+  getParentRoute: () => AuthRoute,
+} as any)
+const AuthCampaignsCampaignIdRoute = AuthCampaignsCampaignIdRouteImport.update({
+  id: '/campaigns/$campaignId',
+  path: '/campaigns/$campaignId',
+  getParentRoute: () => AuthRoute,
+} as any)
 const AuthInviteTokenRoute = AuthInviteTokenRouteImport.update({
   id: '/invite/$token',
   path: '/invite/$token',
@@ -60,6 +80,16 @@ const AuthInviteTokenRoute = AuthInviteTokenRouteImport.update({
 const AuthSettingsIndexRoute = AuthSettingsIndexRouteImport.update({
   id: '/',
   path: '/',
+  getParentRoute: () => AuthSettingsRoute,
+} as any)
+const AuthSettingsApiKeysRoute = AuthSettingsApiKeysRouteImport.update({
+  id: '/api-keys',
+  path: '/api-keys',
+  getParentRoute: () => AuthSettingsRoute,
+} as any)
+const AuthSettingsFormsRoute = AuthSettingsFormsRouteImport.update({
+  id: '/forms',
+  path: '/forms',
   getParentRoute: () => AuthSettingsRoute,
 } as any)
 const AuthSettingsIntegrationsRoute =
@@ -92,28 +122,38 @@ const AuthSettingsWorkspacesRoute = AuthSettingsWorkspacesRouteImport.update({
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/builder': typeof AuthBuilderRoute
+  '/contacts': typeof AuthContactsRoute
   '/onboarding': typeof AuthOnboardingRoute
   '/settings': typeof AuthSettingsRouteWithChildren
   '/templates': typeof AuthTemplatesRoute
+  '/campaigns/$campaignId': typeof AuthCampaignsCampaignIdRoute
   '/invite/$token': typeof AuthInviteTokenRoute
+  '/settings/api-keys': typeof AuthSettingsApiKeysRoute
+  '/settings/forms': typeof AuthSettingsFormsRoute
   '/settings/integrations': typeof AuthSettingsIntegrationsRoute
   '/settings/members': typeof AuthSettingsMembersRoute
   '/settings/profile': typeof AuthSettingsProfileRoute
   '/settings/workspace': typeof AuthSettingsWorkspaceRoute
   '/settings/workspaces': typeof AuthSettingsWorkspacesRoute
+  '/campaigns/': typeof AuthCampaignsIndexRoute
   '/settings/': typeof AuthSettingsIndexRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/builder': typeof AuthBuilderRoute
+  '/contacts': typeof AuthContactsRoute
   '/onboarding': typeof AuthOnboardingRoute
   '/templates': typeof AuthTemplatesRoute
+  '/campaigns/$campaignId': typeof AuthCampaignsCampaignIdRoute
   '/invite/$token': typeof AuthInviteTokenRoute
+  '/settings/api-keys': typeof AuthSettingsApiKeysRoute
+  '/settings/forms': typeof AuthSettingsFormsRoute
   '/settings/integrations': typeof AuthSettingsIntegrationsRoute
   '/settings/members': typeof AuthSettingsMembersRoute
   '/settings/profile': typeof AuthSettingsProfileRoute
   '/settings/workspace': typeof AuthSettingsWorkspaceRoute
   '/settings/workspaces': typeof AuthSettingsWorkspacesRoute
+  '/campaigns': typeof AuthCampaignsIndexRoute
   '/settings': typeof AuthSettingsIndexRoute
 }
 export interface FileRoutesById {
@@ -121,15 +161,20 @@ export interface FileRoutesById {
   '/': typeof IndexRoute
   '/_auth': typeof AuthRouteWithChildren
   '/_auth/builder': typeof AuthBuilderRoute
+  '/_auth/contacts': typeof AuthContactsRoute
   '/_auth/onboarding': typeof AuthOnboardingRoute
   '/_auth/settings': typeof AuthSettingsRouteWithChildren
   '/_auth/templates': typeof AuthTemplatesRoute
+  '/_auth/campaigns/$campaignId': typeof AuthCampaignsCampaignIdRoute
   '/_auth/invite/$token': typeof AuthInviteTokenRoute
+  '/_auth/settings/api-keys': typeof AuthSettingsApiKeysRoute
+  '/_auth/settings/forms': typeof AuthSettingsFormsRoute
   '/_auth/settings/integrations': typeof AuthSettingsIntegrationsRoute
   '/_auth/settings/members': typeof AuthSettingsMembersRoute
   '/_auth/settings/profile': typeof AuthSettingsProfileRoute
   '/_auth/settings/workspace': typeof AuthSettingsWorkspaceRoute
   '/_auth/settings/workspaces': typeof AuthSettingsWorkspacesRoute
+  '/_auth/campaigns/': typeof AuthCampaignsIndexRoute
   '/_auth/settings/': typeof AuthSettingsIndexRoute
 }
 export interface FileRouteTypes {
@@ -137,43 +182,58 @@ export interface FileRouteTypes {
   fullPaths:
     | '/'
     | '/builder'
+    | '/contacts'
     | '/onboarding'
     | '/settings'
     | '/templates'
+    | '/campaigns/$campaignId'
     | '/invite/$token'
+    | '/settings/api-keys'
+    | '/settings/forms'
     | '/settings/integrations'
     | '/settings/members'
     | '/settings/profile'
     | '/settings/workspace'
     | '/settings/workspaces'
+    | '/campaigns/'
     | '/settings/'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
     | '/builder'
+    | '/contacts'
     | '/onboarding'
     | '/templates'
+    | '/campaigns/$campaignId'
     | '/invite/$token'
+    | '/settings/api-keys'
+    | '/settings/forms'
     | '/settings/integrations'
     | '/settings/members'
     | '/settings/profile'
     | '/settings/workspace'
     | '/settings/workspaces'
+    | '/campaigns'
     | '/settings'
   id:
     | '__root__'
     | '/'
     | '/_auth'
     | '/_auth/builder'
+    | '/_auth/contacts'
     | '/_auth/onboarding'
     | '/_auth/settings'
     | '/_auth/templates'
+    | '/_auth/campaigns/$campaignId'
     | '/_auth/invite/$token'
+    | '/_auth/settings/api-keys'
+    | '/_auth/settings/forms'
     | '/_auth/settings/integrations'
     | '/_auth/settings/members'
     | '/_auth/settings/profile'
     | '/_auth/settings/workspace'
     | '/_auth/settings/workspaces'
+    | '/_auth/campaigns/'
     | '/_auth/settings/'
   fileRoutesById: FileRoutesById
 }
@@ -205,6 +265,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthBuilderRouteImport
       parentRoute: typeof AuthRoute
     }
+    '/_auth/contacts': {
+      id: '/_auth/contacts'
+      path: '/contacts'
+      fullPath: '/contacts'
+      preLoaderRoute: typeof AuthContactsRouteImport
+      parentRoute: typeof AuthRoute
+    }
     '/_auth/onboarding': {
       id: '/_auth/onboarding'
       path: '/onboarding'
@@ -226,6 +293,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthTemplatesRouteImport
       parentRoute: typeof AuthRoute
     }
+    '/_auth/campaigns/': {
+      id: '/_auth/campaigns/'
+      path: '/campaigns'
+      fullPath: '/campaigns/'
+      preLoaderRoute: typeof AuthCampaignsIndexRouteImport
+      parentRoute: typeof AuthRoute
+    }
+    '/_auth/campaigns/$campaignId': {
+      id: '/_auth/campaigns/$campaignId'
+      path: '/campaigns/$campaignId'
+      fullPath: '/campaigns/$campaignId'
+      preLoaderRoute: typeof AuthCampaignsCampaignIdRouteImport
+      parentRoute: typeof AuthRoute
+    }
     '/_auth/invite/$token': {
       id: '/_auth/invite/$token'
       path: '/invite/$token'
@@ -238,6 +319,20 @@ declare module '@tanstack/react-router' {
       path: '/'
       fullPath: '/settings/'
       preLoaderRoute: typeof AuthSettingsIndexRouteImport
+      parentRoute: typeof AuthSettingsRoute
+    }
+    '/_auth/settings/api-keys': {
+      id: '/_auth/settings/api-keys'
+      path: '/api-keys'
+      fullPath: '/settings/api-keys'
+      preLoaderRoute: typeof AuthSettingsApiKeysRouteImport
+      parentRoute: typeof AuthSettingsRoute
+    }
+    '/_auth/settings/forms': {
+      id: '/_auth/settings/forms'
+      path: '/forms'
+      fullPath: '/settings/forms'
+      preLoaderRoute: typeof AuthSettingsFormsRouteImport
       parentRoute: typeof AuthSettingsRoute
     }
     '/_auth/settings/integrations': {
@@ -279,6 +374,8 @@ declare module '@tanstack/react-router' {
 }
 
 interface AuthSettingsRouteChildren {
+  AuthSettingsApiKeysRoute: typeof AuthSettingsApiKeysRoute
+  AuthSettingsFormsRoute: typeof AuthSettingsFormsRoute
   AuthSettingsIntegrationsRoute: typeof AuthSettingsIntegrationsRoute
   AuthSettingsMembersRoute: typeof AuthSettingsMembersRoute
   AuthSettingsProfileRoute: typeof AuthSettingsProfileRoute
@@ -288,6 +385,8 @@ interface AuthSettingsRouteChildren {
 }
 
 const AuthSettingsRouteChildren: AuthSettingsRouteChildren = {
+  AuthSettingsApiKeysRoute: AuthSettingsApiKeysRoute,
+  AuthSettingsFormsRoute: AuthSettingsFormsRoute,
   AuthSettingsIntegrationsRoute: AuthSettingsIntegrationsRoute,
   AuthSettingsMembersRoute: AuthSettingsMembersRoute,
   AuthSettingsProfileRoute: AuthSettingsProfileRoute,
@@ -302,18 +401,24 @@ const AuthSettingsRouteWithChildren = AuthSettingsRoute._addFileChildren(
 
 interface AuthRouteChildren {
   AuthBuilderRoute: typeof AuthBuilderRoute
+  AuthContactsRoute: typeof AuthContactsRoute
   AuthOnboardingRoute: typeof AuthOnboardingRoute
   AuthSettingsRoute: typeof AuthSettingsRouteWithChildren
   AuthTemplatesRoute: typeof AuthTemplatesRoute
+  AuthCampaignsCampaignIdRoute: typeof AuthCampaignsCampaignIdRoute
   AuthInviteTokenRoute: typeof AuthInviteTokenRoute
+  AuthCampaignsIndexRoute: typeof AuthCampaignsIndexRoute
 }
 
 const AuthRouteChildren: AuthRouteChildren = {
   AuthBuilderRoute: AuthBuilderRoute,
+  AuthContactsRoute: AuthContactsRoute,
   AuthOnboardingRoute: AuthOnboardingRoute,
   AuthSettingsRoute: AuthSettingsRouteWithChildren,
   AuthTemplatesRoute: AuthTemplatesRoute,
+  AuthCampaignsCampaignIdRoute: AuthCampaignsCampaignIdRoute,
   AuthInviteTokenRoute: AuthInviteTokenRoute,
+  AuthCampaignsIndexRoute: AuthCampaignsIndexRoute,
 }
 
 const AuthRouteWithChildren = AuthRoute._addFileChildren(AuthRouteChildren)

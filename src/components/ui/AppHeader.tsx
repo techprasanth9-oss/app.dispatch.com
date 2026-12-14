@@ -4,6 +4,8 @@ import {
   Mail,
   LayoutTemplate,
   Hammer,
+  Users,
+  Send,
   Settings,
   User,
   LogOut,
@@ -21,6 +23,8 @@ import { useAuth } from '../../store/authContext'
 
 const NAV_ITEMS = [
   { path: '/templates', label: 'Templates', icon: LayoutTemplate },
+  { path: '/contacts', label: 'Contacts', icon: Users },
+  { path: '/campaigns', label: 'Campaigns', icon: Send },
   { path: '/builder', label: 'Builder', icon: Hammer },
   { path: '/settings/workspace', label: 'Settings', icon: Settings },
 ] as const
@@ -45,6 +49,7 @@ export default function AppHeader() {
 
   const isActive = (path: string) =>
     location.pathname === path ||
+    (path === '/campaigns' && location.pathname.startsWith('/campaigns/')) ||
     (path === '/settings/workspace' && location.pathname.startsWith('/settings'))
 
   return (

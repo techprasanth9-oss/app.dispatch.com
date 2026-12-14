@@ -12,6 +12,7 @@ import {
   Bell,
   Zap,
   KeyRound,
+  FileText,
   CreditCard,
   ChevronLeft,
   type LucideIcon,
@@ -127,7 +128,18 @@ function SettingsLayout() {
               label="Integrations"
               active={isActive('/settings/integrations')}
             />
-            <NavItem icon={KeyRound} label="API keys" badge="Soon" />
+            <NavItem
+              to="/settings/api-keys"
+              icon={KeyRound}
+              label="API keys"
+              active={isActive('/settings/api-keys')}
+            />
+            <NavItem
+              to="/settings/forms"
+              icon={FileText}
+              label="Signup forms"
+              active={isActive('/settings/forms')}
+            />
             <NavItem icon={CreditCard} label="Billing" badge="Soon" />
           </nav>
 
